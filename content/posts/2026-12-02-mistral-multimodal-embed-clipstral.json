@@ -1,0 +1,33 @@
+{
+  "slug": "mistral-multimodal-embed-clipstral",
+  "titre": "Mistral publie Clipstral, un modèle d'embeddings ouvert pour image, vidéo et texte",
+  "date": "2026-12-02T08:00:00+01:00",
+  "type": "actu",
+  "labo": "mistral",
+  "chapeau": "Le 30 novembre 2026, Mistral publie Mistral Multimodal Embed (Clipstral), 1,24 milliard de paramètres sous Apache 2.0. Il place images, vidéos et texte dans un même espace, mais sans API documentée.",
+  "corps": "Mistral a publié le 30 novembre 2026 Mistral Multimodal Embed, que l'entreprise surnomme aussi Clipstral. C'est un modèle d'*embeddings* — il convertit une entrée en vecteur numérique pour comparer des contenus par leur sens — qui place des images, des vidéos et du texte multilingue dans un même espace de 1024 dimensions. Une phrase et une photo qui décrivent la même scène y produisent des vecteurs proches.\n\nLe modèle compte 1,24 milliard de paramètres au total, publiés en poids ouverts sous licence Apache 2.0 sur Hugging Face, avec le code d'inférence. La fiche du modèle dans la documentation Mistral le référence en version v1.0, avec la mention « GA » (disponibilité générale), à côté de Mistral Embed (v23.12) et de Codestral Embed (v25.05).\n\nJusqu'ici, les deux modèles d'embeddings de Mistral ne traitaient que du texte et du code, et passaient par le point d'entrée `/v1/embeddings` de l'API. Clipstral ajoute l'image et la vidéo, mais par un autre canal : les poids à télécharger et à faire tourner soi-même.\n\n## Ce que contient le modèle\n\nIl s'agit d'un double encodeur entraîné par apprentissage contrastif, la méthode qui rapproche dans l'espace vectoriel les paires image-légende correspondantes et éloigne les autres. Les 1,24 milliard de paramètres se répartissent en trois blocs, selon le billet et la fiche Hugging Face :\n\n- **vision** : 409 millions de paramètres, un *Vision Transformer* (ViT) qui lit les images à leur résolution et à leur format d'origine, sans les recadrer en carré ;\n- **vidéo** : 50 millions de paramètres, un petit transformeur de quatre couches posé sur les sorties du ViT, qui agrège 16 images extraites de la séquence ;\n- **texte** : 783 millions de paramètres, un transformeur causal doté d'un tokeniseur multilingue de 131 000 entrées, sans limite de contexte fixe.\n\nLes vecteurs produits sont normalisés : un simple produit scalaire donne la similarité cosinus. Pour l'intégration, la fiche fournit des exemples avec Sentence Transformers et avec Transformers, ce dernier exigeant l'option `trust_remote_code=True`. Elle indique des essais sur processeur en float32 et sur GPU NVIDIA en bfloat16. Le billet affirme qu'un seul GPU H100 ou H200 suffit pour indexer de grandes collections d'images et de vidéos.\n\n## Des scores à lire avec leur protocole\n\nMistral compare son modèle à 14 encodeurs à poids ouverts sur 37 jeux d'évaluation, répartis en quatre familles : recherche d'images, classification d'images, recherche de vidéos, classification de vidéos. Le protocole est décrit : chaque modèle est testé à sa meilleure résolution, la recherche est mesurée en R@1 (part des cas où le bon résultat arrive en tête) moyenné dans les deux sens, la classification en précision top-1.\n\nDans la catégorie des modèles de 4 milliards de paramètres au plus, le billet donne à Clipstral 80,2 % en recherche d'images, contre 77,5 % pour Qwen3-VL-Emb-2B, et 64,0 % en recherche de vidéos, meilleur score de cette catégorie. Il n'est pas en tête partout : en classification d'images, PE-Core-G obtient 81,6 % contre 79,2 %, et en classification de vidéos Qwen3-VL-Emb-2B atteint 57,8 % contre 57,0 %. Sur XM3600, un jeu de légendes en 36 langues, le R@1 moyen est de 59,7, et de 57,8 pour l'anglais seul.\n\nCes chiffres sont publiés par Mistral et n'ont pas, à ce jour, de réplication indépendante. Le billet affirme aussi qu'aucun modèle n'est à la fois plus rapide et mieux noté dans les quatre familles, sans donner de mesure de latence chiffrée pour Clipstral dans le texte.\n\n## Ce que ça change en pratique\n\nPour une équipe qui construit un moteur de recherche dans une photothèque ou une vidéothèque — retrouver un plan à partir d'une description en portugais, regrouper des doublons, classer des images sans données d'entraînement — Mistral propose désormais un modèle dédié, déployable sur site ou dans un cloud privé, sous une licence qui autorise l'usage commercial. La fiche cite aussi le nettoyage de jeux de données, par exemple l'élimination des paires image-texte qui ne correspondent pas.\n\nTrois limites sont documentées et méritent d'être lues avant de migrer :\n\n- **pas d'API documentée** : ni le billet ni la fiche de la documentation ne donnent d'identifiant d'API ni de tarif. La documentation ne précise pas si le modèle est appelable sur la plateforme hébergée ; à ce stade, il faut l'héberger soi-même ;\n- **une seule modalité par entrée** : une image accompagnée de son texte n'est pas encodée conjointement. La fiche suggère de fusionner après coup, par exemple en moyennant les deux vecteurs ;\n- **périmètre visuel** : le modèle vise les images et vidéos naturelles. Les documents, les contenus chargés de texte à reconnaître (OCR) et le code sont explicitement hors du champ de cette version. Pour un corpus de PDF scannés, ce n'est pas l'outil indiqué.\n\nLa fiche signale enfin que les vidéos longues demandent probablement plus de 16 images ou une agrégation par segments, les clips d'entraînement ne dépassant pas une minute environ.\n\nUne précaution pour les systèmes existants : Clipstral et Mistral Embed produisent tous deux des vecteurs de 1024 dimensions, mais rien dans la documentation n'indique que leurs espaces soient compatibles.",
+  "tags": [
+    "embeddings",
+    "multimodal",
+    "poids-ouverts",
+    "vidéo"
+  ],
+  "sources": [
+    {
+      "titre": "Mistral AI — Introducing Mistral Multimodal Embed",
+      "url": "https://mistral.ai/news/mistral-multimodal-embed/",
+      "consultee": "2026-12-02"
+    },
+    {
+      "titre": "Hugging Face — mistralai/Mistral-Multimodal-Embed (fiche du modèle)",
+      "url": "https://huggingface.co/mistralai/Mistral-Multimodal-Embed",
+      "consultee": "2026-12-02"
+    },
+    {
+      "titre": "Documentation Mistral — Clipstral (Mistral Multimodal Embed)",
+      "url": "https://docs.mistral.ai/models/mistral-multimodal-embed",
+      "consultee": "2026-12-02"
+    }
+  ],
+  "statut": "publie"
+}
