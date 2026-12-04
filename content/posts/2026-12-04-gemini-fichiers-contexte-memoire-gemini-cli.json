@@ -1,0 +1,49 @@
+{
+  "slug": "gemini-fichiers-contexte-memoire-gemini-cli",
+  "titre": "Gemini CLI : donner des consignes durables avec GEMINI.md et la mémoire",
+  "date": "2026-12-04T08:00:00+01:00",
+  "type": "explication",
+  "labo": "gemini",
+  "fonctionnalite": "fichiers de contexte et mémoire de gemini cli",
+  "chapeau": "Gemini CLI charge des fichiers GEMINI.md à trois niveaux et les envoie au modèle avec chaque prompt ; l'agent peut aussi mémoriser des faits. Hiérarchie, imports, Auto Memory et limites.",
+  "corps": "Gemini CLI, l'agent open source de Google pour le terminal, a déjà fait l'objet ici d'explications sur ses commandes personnalisées, ses extensions, ses skills, ses hooks ou son mode plan. Il restait le mécanisme qui conditionne tous les autres : la façon dont l'agent reçoit des **consignes durables**. Gemini CLI s'appuie pour cela sur des fichiers Markdown nommés `GEMINI.md`, que l'agent peut aussi enrichir lui-même, et sur une fonction expérimentale, *Auto Memory*, qui propose des ajouts tirés des sessions passées.\n\n## Ce que c'est\n\nUn fichier de contexte est un simple fichier Markdown qui contient des instructions : conventions de code, outils du projet, ton attendu, pièges connus. Gemini CLI repère ces fichiers à plusieurs endroits, **concatène leur contenu** et l'envoie au modèle avec chaque prompt. L'objectif est d'écrire une consigne une fois au lieu de la répéter à chaque demande.\n\nLa documentation regroupe sous le terme de **mémoire** trois choses distinctes :\n\n- les fichiers `GEMINI.md` écrits à la main ;\n- les faits que l'agent enregistre quand on le lui demande dans la conversation ;\n- les propositions d'*Auto Memory*, qui restent en attente de validation.\n\n## Comment ça marche\n\n**La hiérarchie de chargement.** Trois niveaux sont lus, dans cet ordre :\n\n1. **global** : `~/.gemini/GEMINI.md`, valable pour tous les projets ;\n2. **espace de travail** : les `GEMINI.md` trouvés dans les répertoires de travail configurés et dans leurs répertoires parents ;\n3. **à la demande** (*just-in-time*) : quand un outil accède à un fichier ou à un dossier, l'agent cherche des `GEMINI.md` dans ce dossier et ses ancêtres, jusqu'à une racine de confiance.\n\nLe troisième niveau permet de placer des consignes au plus près du code concerné, par exemple dans `./src/GEMINI.md`, sans les charger tant que l'agent ne touche pas à ce dossier. Le pied de page de l'interface affiche le nombre de fichiers de contexte chargés.\n\n**Les imports.** Un fichier `GEMINI.md` peut en inclure d'autres avec la syntaxe `@chemin/fichier.md`, en chemin relatif (`@./`, `@../`) ou absolu. Les imports peuvent s'imbriquer. Le processeur d'imports détecte les boucles, limite la profondeur à cinq niveaux par défaut, ignore les `@` placés dans des blocs ou des fragments de code, et n'autorise que les fichiers situés dans des répertoires permis. Un fichier manquant ne bloque pas le chargement : l'import échoue avec un commentaire d'erreur dans le résultat.\n\n**Le nom du fichier.** `GEMINI.md` est la valeur par défaut, modifiable avec la propriété `context.fileName` du fichier `settings.json`, qui accepte un nom ou une liste de noms.\n\n**La commande `/memory`.** `/memory show` affiche le contexte complet, tel qu'il est concaténé et envoyé au modèle ; `/memory list` donne les chemins des fichiers utilisés ; une sous-commande recharge les fichiers modifiés pendant la session. Cette dernière s'appelle `/memory reload` dans le guide sur `GEMINI.md`, mais `refresh` dans la référence des commandes : la documentation n'est pas cohérente sur ce point.\n\n**La mémoire écrite par l'agent.** Une phrase comme « retiens que je préfère `const` à `let` » suffit : l'agent modifie lui-même le fichier Markdown approprié. Il range les consignes de projet partagées dans les `GEMINI.md` du dépôt, les notes privées sur un projet dans un dossier de mémoire propre à ce projet, et les préférences personnelles dans `~/.gemini/GEMINI.md`.\n\n**Auto Memory.** Désactivée par défaut, cette fonction analyse en arrière-plan, au démarrage d'une session, les transcriptions locales de sessions passées. Seules sont retenues les sessions inactives depuis au moins trois heures et comptant au moins dix messages de l'utilisateur. Un agent d'extraction rédige des propositions : des modifications de mémoire au format `.patch` et des brouillons de `SKILL.md`. Rien n'est appliqué sans accord : tout passe par une boîte de réception, ouverte avec `/memory inbox`, où l'on applique, promeut ou écarte chaque élément.\n\n## En pratique\n\n**Cas d'usage.** Une équipe de quatre développeurs maintient une application React construite avec Vite. Chaque nouvelle session de Gemini CLI repartait de zéro : l'agent écrivait du CSS à la main alors que l'équipe utilise Tailwind, et oubliait les tests Vitest. L'équipe versionne un `GEMINI.md` à la racine du dépôt, qui importe un guide de style partagé avec un autre projet, et chacun garde ses préférences personnelles dans son fichier global.\n\nLe fichier du dépôt, inspiré des exemples de la documentation :\n\n```markdown\n## Consignes du projet\n\n- **Framework :** React avec Vite.\n- **Style :** Tailwind CSS uniquement, pas de CSS écrit à la main.\n- **Tests :** chaque nouveau composant a son test unitaire Vitest.\n- **Ton :** réponses concises, sans rappel des bases de React.\n\n@../shared/style-guide.md\n```\n\nSi le dépôt contient déjà des consignes destinées à d'autres agents, on peut demander à Gemini CLI de les lire aussi, dans `.gemini/settings.json` :\n\n```json\n{\n  \"context\": {\n    \"fileName\": [\"AGENTS.md\", \"CONTEXT.md\", \"GEMINI.md\"]\n  }\n}\n```\n\nPour activer *Auto Memory*, sur un poste ou pour un seul projet, on ajoute ce réglage, puis on redémarre Gemini CLI, car le service d'extraction se lance au démarrage d'une session :\n\n```json\n{\n  \"experimental\": {\n    \"autoMemory\": true\n  }\n}\n```\n\nQuand l'agent ignore une règle, la documentation conseille de commencer par `/memory show` : on voit exactement le texte reçu par le modèle, et donc si la consigne y figure.\n\n## Ce que ça change, et où ça s'arrête\n\n**Apport.** Les conventions d'un projet deviennent un fichier versionné, relu en revue de code comme le reste du dépôt. La hiérarchie évite de tout mettre dans un seul fichier, et le chargement à la demande limite le contexte aux dossiers effectivement touchés.\n\n**Coût.** Le contenu concaténé part avec chaque prompt : chaque ligne ajoutée à un `GEMINI.md` consomme des jetons d'entrée à chaque requête. La documentation ne chiffre pas ce coût, mais recommande de garder des fichiers courts, centrés sur des consignes applicables, et de les relire régulièrement pour retirer les règles périmées. *Auto Memory*, de son côté, effectue des appels de modèle pour analyser les transcriptions, avec une version de prévisualisation de Gemini Flash.\n\n**Limites documentées.**\n\n- **Une modification n'est pas prise en compte en cours de session** tant qu'on n'a pas rechargé la mémoire.\n- **Une consigne n'est pas une garantie.** Le tutoriel présente `/memory show` comme l'outil pour comprendre pourquoi l'agent ignore une règle : un fichier de contexte oriente le modèle, il ne bloque aucune action.\n- **Auto Memory est expérimental.** La qualité des propositions dépend de la capacité du modèle à distinguer une habitude d'un incident isolé. La session en cours n'est jamais analysée, les `GEMINI.md` partagés du projet ne peuvent pas être proposés à la modification, et les éléments de la boîte de réception sont stockés par projet.\n- **Confidentialité.** *Auto Memory* ne lit que des fichiers locaux, mais des extraits de transcription peuvent être envoyés au modèle configuré. L'agent d'extraction a pour consigne de masquer les secrets et jetons qu'il rencontre ; la documentation présente cela comme une instruction donnée à l'agent, pas comme une garantie.\n- **Imports sans débordement.** Les imports sont limités aux répertoires autorisés ; un fichier situé ailleurs ne sera pas inclus.",
+  "tags": [
+    "gemini cli",
+    "contexte",
+    "mémoire",
+    "agents"
+  ],
+  "sources": [
+    {
+      "titre": "Gemini CLI — Provide context with GEMINI.md files",
+      "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md",
+      "consultee": "2026-12-04"
+    },
+    {
+      "titre": "Gemini CLI — Memory Import Processor",
+      "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/reference/memport.md",
+      "consultee": "2026-12-04"
+    },
+    {
+      "titre": "Gemini CLI — Memory files",
+      "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/tools/memory.md",
+      "consultee": "2026-12-04"
+    },
+    {
+      "titre": "Gemini CLI — Auto Memory",
+      "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/auto-memory.md",
+      "consultee": "2026-12-04"
+    },
+    {
+      "titre": "Gemini CLI — Manage context and memory",
+      "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/tutorials/memory-management.md",
+      "consultee": "2026-12-04"
+    },
+    {
+      "titre": "Gemini CLI — Commands reference",
+      "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/reference/commands.md",
+      "consultee": "2026-12-04"
+    }
+  ],
+  "statut": "publie"
+}
