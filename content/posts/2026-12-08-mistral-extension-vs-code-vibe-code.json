@@ -1,0 +1,53 @@
+{
+  "slug": "mistral-extension-vs-code-vibe-code",
+  "titre": "Mistral Vibe Code : l'agent de programmation dans VS Code avec l'extension dédiée",
+  "date": "2026-12-08T08:00:00+01:00",
+  "type": "explication",
+  "labo": "mistral",
+  "fonctionnalite": "extension vs code de vibe code",
+  "chapeau": "L'extension Mistral Vibe for VS Code embarque l'agent Vibe dans l'éditeur, avec le contexte du fichier ouvert et les approbations dans un panneau. Installation, agents, commandes, télémétrie et limites.",
+  "corps": "## Ce que c'est\n\nMistral Vibe for VS Code est l'extension qui fait tourner Vibe Code, l'agent de programmation de Mistral, à l'intérieur de l'éditeur VS Code. Elle ouvre un panneau de conversation dans l'éditeur, transmet automatiquement à l'agent le fichier ouvert et la sélection en cours, et affiche les demandes d'autorisation de l'agent dans ce même panneau. Les modifications se relisent ensuite avec les vues de différences et de gestion de versions de VS Code.\n\nL'extension embarque son propre agent Vibe : il n'est pas nécessaire d'installer le CLI `vibe` pour s'en servir. Elle partage en revanche avec le CLI la configuration et les sessions. C'est l'une des quatre façons d'utiliser Vibe Code documentées par Mistral, aux côtés du CLI dans le terminal, de Vibe Code Web pour des sessions dans le cloud sur un dépôt GitHub, et d'une application de bureau.\n\n## Comment ça marche\n\n**Installation.** L'extension se trouve dans la vue Extensions de VS Code en cherchant `Mistral Vibe` ; l'éditeur à retenir est Mistral AI, identifiant de publication `mistralai`. Elle demande VS Code 1.94.0 ou plus récent. Une équipe qui reçoit un paquet `.vsix` avant la publication sur la Marketplace peut l'installer par « Install from VSIX… », la documentation insistant pour n'utiliser que des fichiers issus d'un canal de distribution approuvé par Mistral.\n\n**Authentification.** Au premier besoin, l'extension ouvre un terminal « Mistral Vibe Setup » où l'on colle une clé d'API Mistral. Ce parcours lance l'agent embarqué avec l'option `--setup` et range la clé dans le trousseau du système, ou dans `~/.vibe/.env` à défaut de trousseau. La documentation indique qu'une connexion par navigateur est en cours d'activation pour l'agent embarqué, sans être encore arrivée dans l'extension.\n\n**Contexte de l'éditeur.** Le fichier actif est mentionné à l'agent ; une sélection de lignes ajoute les numéros de début et de fin ; le texte sélectionné est joint s'il contient assez de caractères non blancs et reste sous une limite de taille, que la page ne chiffre pas.\n\n**Agents et approbations.** Un sélecteur en bas du panneau propose quatre modes intégrés, que la page de l'extension appelle des agents :\n\n| Mode | Comportement |\n|---|---|\n| `Ask` | demande avant chaque exécution d'outil |\n| `Accept Edits` | accepte les modifications de fichiers dans le répertoire de travail, demande pour le reste (commandes shell, par exemple) |\n| `Smart Approve` | classe chaque appel d'outil, exécute ceux jugés sûrs, demande pour les risqués |\n| `Auto Approve` | accepte tout, à réserver à un environnement isolé et de confiance |\n\n`Shift+Tab` passe d'un mode à l'autre, comme dans le CLI. Les agents personnalisés définis dans `~/.vibe/agents/` (niveau utilisateur) ou `./.vibe/agents/` (niveau projet) apparaissent dans le même sélecteur.\n\n**Commandes.** Le panneau expose une partie des commandes à barre oblique du CLI : `/help`, `/compact`, `/reload`, `/log`, `/proxy-setup`, `/leanstall` et `/unleanstall` (installation de l'agent Lean 4 `leanstral`), `/data-retention`, `/mcp` (avec `status`, `login` ou `logout`) et `/retry`. Le modèle et le niveau de raisonnement se changent dans l'interface plutôt que par `/model` et `/thinking`, et les sessions précédentes se rechargent depuis le panneau. `Mod+Y` approuve une action et `Mod+Alt+N` la refuse, `Mod` désignant Cmd sous macOS et Ctrl ailleurs.\n\n## En pratique\n\nUne équipe de quatre développeurs maintient une API de facturation. Avant chaque revue de code, elle veut un audit de sécurité qui lit le code sans jamais le modifier, lancé depuis l'éditeur sur le fichier en cours. Elle versionne pour cela un agent personnalisé au niveau du projet. Le fichier, `./.vibe/agents/redteam.toml`, suit le schéma documenté pour les agents du CLI, que l'extension relit :\n\n```toml\nagent_type = \"agent\"\ndisplay_name = \"Red team\"\ndescription = \"Agent d'audit en lecture seule pour la revue de sécurité.\"\nactive_model = \"mistral-medium-3.5\"\nsystem_prompt_id = \"redteam\"   # renvoie à .vibe/prompts/redteam.md\ndisabled_tools = [\"edit\", \"write_file\"]\n\n[tools.bash]\npermission = \"ask\"             # toute commande shell attend une validation\n```\n\nChaque développeur ouvre le contrôleur concerné, sélectionne la fonction de calcul des remises, choisit « Red team » dans le sélecteur et demande une revue des cas limites. La sélection part avec ses numéros de ligne, et toute commande shell que l'agent voudrait lancer s'affiche pour approbation dans le panneau.\n\nCôté télémétrie, l'extension n'envoie de données que si deux réglages l'autorisent : `telemetry.telemetryLevel` dans VS Code, et `enable_telemetry` dans la configuration partagée de Vibe. Désactiver l'un des deux suffit, par exemple dans `~/.vibe/config.toml` :\n\n```toml\nenable_telemetry = false\n```\n\nD'après la page de configuration du CLI, cette télémétrie couvre l'usage et les erreurs, sans les prompts, le contenu des fichiers ni les réponses du modèle.\n\n## Ce que ça change, et où ça s'arrête\n\nL'extension supprime l'aller-retour entre terminal et éditeur : le contexte est joint sans copier de chemin, et la relecture se fait dans les outils de différences habituels. Comme configuration et sessions sont partagées avec le CLI, un agent, une skill ou un serveur MCP déclaré pour l'un sert à l'autre.\n\nLe coût n'est pas propre à l'extension. La documentation renvoie à l'offre Mistral ou à la clé d'API utilisée : l'usage et les limites de débit dépendent de l'abonnement, de l'usage mensuel inclus et des réglages de paiement à l'usage.\n\nLes limites sont nettes. Il n'y a pas de mode programmatique dans l'extension : pour des exécutions sans surveillance, il faut installer le CLI et utiliser `vibe --prompt`. Plusieurs commandes restent réservées au CLI : `/rewind`, `/loop`, `/voice`, et l'ajout ou la consultation de serveurs MCP avec `/mcp`. Aucun raccourci clavier VS Code n'est déclaré par défaut pour les deux commandes de la palette, « Open Mistral Vibe » et « Show Logs », à ajouter soi-même dans `keybindings.json`. Le panneau de réglages propre à l'extension est annoncé comme en cours : tout passe aujourd'hui par les fichiers de configuration de Vibe.\n\nUn point de vocabulaire demande de l'attention. La page de l'extension range `Ask`, `Accept Edits`, `Smart Approve` et `Auto Approve` parmi les agents et indique que le sélecteur part sur `Accept Edits` sauf configuration contraire de `default_agent`. La documentation du CLI, elle, distingue l'agent (instructions, modèle, outils, avec un seul agent intégré, `default`) de la politique d'approbation (`ask`, `accept-edits`, `auto-approve`…), et précise que `default_agent` accepte aussi un nom de politique. Les deux pages décrivent donc le même réglage sous deux angles. Enfin, désactiver `edit` et `write_file` n'est pas une frontière de lecture seule : la documentation du CLI rappelle qu'une commande shell peut encore écrire des fichiers, d'où l'intérêt de garder `bash` en mode `ask`, et de ne jamais utiliser `Auto Approve` hors d'un environnement isolé.",
+  "tags": [
+    "vibe-code",
+    "ide",
+    "agents"
+  ],
+  "sources": [
+    {
+      "titre": "Documentation Mistral — Vibe Code, install and authenticate (VS Code)",
+      "url": "https://docs.mistral.ai/llms/vibe/code/vs-code-extension/llms.txt",
+      "consultee": "2026-12-08"
+    },
+    {
+      "titre": "Documentation Mistral — VS Code extension: agents",
+      "url": "https://docs.mistral.ai/llms/vibe/code/vs-code-extension/agents/llms.txt",
+      "consultee": "2026-12-08"
+    },
+    {
+      "titre": "Documentation Mistral — VS Code extension: commands and slash commands",
+      "url": "https://docs.mistral.ai/llms/vibe/code/vs-code-extension/commands-slash-commands/llms.txt",
+      "consultee": "2026-12-08"
+    },
+    {
+      "titre": "Documentation Mistral — VS Code extension: work with the extension",
+      "url": "https://docs.mistral.ai/llms/vibe/code/vs-code-extension/work-with-extension/llms.txt",
+      "consultee": "2026-12-08"
+    },
+    {
+      "titre": "Documentation Mistral — VS Code extension: settings",
+      "url": "https://docs.mistral.ai/llms/vibe/code/vs-code-extension/settings/llms.txt",
+      "consultee": "2026-12-08"
+    },
+    {
+      "titre": "Documentation Mistral — Vibe Code CLI: agents",
+      "url": "https://docs.mistral.ai/llms/vibe/code/cli/agents/llms.txt",
+      "consultee": "2026-12-08"
+    },
+    {
+      "titre": "Documentation Mistral — Vibe Code CLI: configuration",
+      "url": "https://docs.mistral.ai/llms/vibe/code/cli/configuration/llms.txt",
+      "consultee": "2026-12-08"
+    }
+  ],
+  "statut": "publie"
+}
