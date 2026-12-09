@@ -1,0 +1,43 @@
+{
+    "slug": "gemini-nano-banana-3",
+    "titre": "Nano Banana 3 : Google ajoute calques, SVG éditable et 8K à son modèle d'image",
+    "date": "2026-12-09T08:00:00+01:00",
+    "type": "actu",
+    "labo": "gemini",
+    "chapeau": "Google DeepMind publie Nano Banana 3, modèle d'image orienté retouche : calques, fonds transparents, SVG éditable, 8K. Même prix que Nano Banana 2.1, mais chaque calque est facturé comme une image.",
+    "corps": "Google DeepMind a publié le 8 décembre 2026 **Nano Banana 3**, son nouveau modèle de génération et de retouche d'images. L'identifiant à appeler est `gemini-nano-banana-3`. Le déploiement mondial a commencé le jour même : application Gemini, Google Search, Google Flow, Google AI Studio, API Gemini en offre payante, et côté entreprise l'offre que Google Cloud appelle *Gemini for business*, où le modèle est annoncé en disponibilité générale via l'API.\n\nLe modèle est présenté comme un outil de retouche : il repère les objets d'une scène, peut les isoler, découper l'image en calques, produire des fonds transparents et rendre un fichier SVG dont le texte reste modifiable. Google y ajoute des sorties natives en 1K et 2K, et un agrandissement (*upscaling*, c'est-à-dire l'augmentation de la définition d'une image existante) jusqu'en 4K et 8K.\n\nLe tarif ne bouge pas par rapport à Nano Banana 2.1, avec une réserve sur la facturation des calques.\n\n## Ce que Google publie\n\nLe billet d'annonce et la fiche du modèle chez Google DeepMind décrivent cinq capacités nouvelles :\n\n- **isoler un objet** à partir d'un tapotement, d'un gribouillis ou d'une description, puis le modifier sans toucher au reste de la scène ;\n- **décomposer une image plate en calques** : arrière-plan, objets, texte, le modèle reconstituant ce qui était caché derrière chaque élément ;\n- **imposer une couleur par code hexadécimal** et un style de texte en nommant une police ;\n- **générer sur fond transparent**, pour des autocollants, icônes ou détourages ;\n- **produire un SVG** avec texte éditable et effets dépendant de la scène (ombres, reflets, étiquettes épousant une surface courbe).\n\nGoogle annonce aussi une meilleure cohérence des personnages d'une image à l'autre et un meilleur rendu du texte. La fiche du modèle montre des graphiques d'évaluation Elo, sans chiffre repris dans le billet.\n\nToutes les images portent le filigrane invisible SynthID et des métadonnées C2PA (*Content Credentials*), qui permettent de retracer l'origine et l'historique de modification.\n\n## Calques, SVG et masques : ce que dit l'API\n\nLe guide développeur publié le 9 décembre sur le blog de Google Cloud détaille l'appel. Les exemples passent par l'**Interactions API** et le SDK `google-genai` ; le guide précise que les intégrations existantes fondées sur `generateContent` continuent de fonctionner avec ce modèle.\n\nLe fond transparent se demande explicitement, dans le format de réponse :\n\n```python\ninteraction = client.interactions.create(\n    model=\"gemini-nano-banana-3\",\n    input=\"Un autocollant découpé représentant une fusée au décollage\",\n    response_format=[\n        interactions.TextResponseFormat(),\n        interactions.ImageResponseFormat(\n            background=\"transparent\",  # autres valeurs : \"auto\", \"opaque\"\n            aspect_ratio=\"1:1\",\n            image_size=\"1K\",\n            mime_type=\"image/png\",\n        ),\n    ],\n)\n```\n\nLes autres fonctions reposent sur des mécanismes distincts :\n\n- la **décomposition en calques** ne demande aucun paramètre : elle se déclenche par la consigne, et chaque calque revient comme un bloc image distinct dans `interaction.steps` ;\n- le **SVG** s'obtient avec `task=\"svg_layering\"` dans `ImageConfig`. La réponse contient un SVG autonome (texte éditable, calques nommés, images matricielles intégrées en base64) et un aperçu PNG aplati ;\n- l'**agrandissement** utilise `task=\"upscale\"`. Pour atteindre 8K, l'image d'entrée doit faire environ 2K au minimum ;\n- à 8K, un PNG peut peser des dizaines de mégaoctets : `delivery=\"uri\"` et `gcs_uri` écrivent alors le fichier directement dans un bucket Cloud Storage au lieu de le renvoyer en base64.\n\nLa retouche par **masque binaire** est la plus contraignante. Les pixels blancs désignent la zone à modifier, les noirs celle à garder. Le masque doit être un PNG sans perte aux dimensions exactes de l'image de base, et cette dernière doit être opaque. Un tour accepte au plus un masque et une image de base. Google recommande de rester à 2K ou moins pour ces retouches, puis d'agrandir ensuite, et prévient que les pixels voisins de la limite du masque peuvent être ajustés pour fondre l'éclairage et les ombres.\n\n## Ce que ça change en pratique\n\n**Le prix à la définition basse ne change pas, la 8K est nouvelle.** Sur la grille de Google Cloud (offre Standard), Nano Banana 3 est facturé comme Nano Banana 2.1 : 1,50 $ par million de jetons en entrée, 7,50 $ en sortie texte, 30 $ en sortie image. Google convertit cela en coût approximatif par image : 0,034 $ en 1K, 0,05 $ en 2K, 0,113 $ en 4K, et 0,34 $ en 8K, définition que Nano Banana 2.1 ne propose pas. À titre de comparaison, la même grille facture la 1K de Nano Banana 2 (Gemini 3.1 Flash Image) environ 0,067 $.\n\n**Les calques se paient un par un.** La grille précise que chaque calque produit par la décomposition ou par le SVG compte comme une image distincte. Découper une affiche en huit éléments revient donc à payer huit images, pas une.\n\n**Toutes les remises ne s'appliquent pas.** Le traitement par lots et le créneau *Off-peak* divisent le tarif par deux (15 $ le million de jetons image), la priorité le porte à 54 $. Le mode Flex n'est pas proposé pour ce modèle.\n\n**Côté développeur indépendant**, le billet réserve l'API Gemini à l'offre payante ; Google AI Studio est accessible avec une clé payante ou un abonnement Google AI Pro ou Ultra. Les tarifs et quotas propres à l'API Gemini n'ont pas pu être vérifiés pour cet article : les chiffres ci-dessus sont ceux de Google Cloud.\n\nPour une équipe qui décline des visuels publicitaires, l'apport tient surtout au SVG : corriger ou traduire un titre se fait dans le fichier, sans nouvel appel au modèle. La cohérence sur de longues séries de retouches, elle, est affirmée par Google sans être chiffrée.",
+    "tags": [
+        "modèles",
+        "image",
+        "retouche",
+        "tarifs"
+    ],
+    "sources": [
+        {
+            "titre": "Google — Nano Banana 3 brings precise creative control to your images",
+            "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+            "consultee": "2026-12-09"
+        },
+        {
+            "titre": "Google DeepMind — Nano Banana 3",
+            "url": "https://deepmind.google/models/nano-banana/nano-banana-3/",
+            "consultee": "2026-12-09"
+        },
+        {
+            "titre": "Google Cloud — Introducing Nano Banana 3",
+            "url": "https://cloud.google.com/blog/products/ai-machine-learning/announcing-nano-banana-3",
+            "consultee": "2026-12-09"
+        },
+        {
+            "titre": "Google Cloud — Developer's guide to Nano Banana 3",
+            "url": "https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano-banana-3",
+            "consultee": "2026-12-09"
+        },
+        {
+            "titre": "Google Cloud — Model Garden pricing",
+            "url": "https://cloud.google.com/model-garden/pricing",
+            "consultee": "2026-12-09"
+        }
+    ],
+    "statut": "publie"
+}
