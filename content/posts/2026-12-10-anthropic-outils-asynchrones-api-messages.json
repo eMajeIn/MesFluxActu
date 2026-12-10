@@ -1,0 +1,43 @@
+{
+  "slug": "anthropic-outils-asynchrones-api-messages",
+  "titre": "Anthropic : l'API Messages accepte des outils asynchrones et un outil wait",
+  "date": "2026-12-10T08:00:00+01:00",
+  "type": "actu",
+  "labo": "anthropic",
+  "chapeau": "Depuis le 9 décembre, un outil lent peut répondre « en cours » et livrer son résultat plus tard, sans bloquer Claude. Le suivi des appels, les garde-fous et une partie des coûts reviennent à l'application.",
+  "corps": "Anthropic a ajouté le 9 décembre 2026 à ses notes de version les **async tools** (outils asynchrones) sur l'API Messages. Le principe : quand un outil défini par le développeur met plusieurs minutes à répondre (une suite de tests, une compilation, une tâche sur un autre système), l'application peut renvoyer immédiatement un résultat provisoire marqué `\"status\": \"running\"`, puis transmettre le vrai résultat plus tard. Dans l'intervalle, Claude continue : il appelle d'autres outils, tient l'utilisateur informé, répond à ses nouveaux messages.\n\nAvant ce changement, la documentation le rappelle, un appel d'outil bloquait l'échange : Claude ne recevait aucun résultat tant que l'outil lent n'avait pas rendu le sien, pas même ceux des outils rapides appelés dans la même réponse.\n\nLe même jour, Anthropic a ouvert une variante en bêta pour Claude Managed Agents. Sur l'API Messages, où l'application gère elle-même sa boucle d'outils, la note de version ne parle pas de bêta et la documentation n'indique aucun en-tête bêta.\n\n## Le mécanisme : un statut et un outil `wait`\n\nLa fonctionnalité repose sur deux éléments. Le premier est un champ `status` sur les blocs `tool_result`, avec trois valeurs : `running` (l'appel continue et accepte d'autres résultats), `completed` et `failed`. Un appel dont le premier résultat vaut `running` devient asynchrone et reste ouvert jusqu'à l'envoi d'un résultat final.\n\nLe second est un outil fourni par Anthropic, de type `wait_20261101`, à déclarer dans `tools` sous le nom `wait`. Claude l'appelle quand il n'a plus rien à faire qu'attendre. L'application peut alors « tenir » cet appel sans réponse jusqu'à l'arrivée d'un résultat, un message de l'utilisateur ou l'expiration d'un délai.\n\n```json\n{ \"type\": \"wait_20261101\", \"name\": \"wait\", \"max_wait_seconds\": 600 }\n```\n\nLe champ facultatif `max_wait_seconds` accepte un entier de 1 à 86 400. L'API le communique à Claude mais ne le fait pas respecter : c'est à l'application d'appliquer la limite. L'API ne garde d'ailleurs aucune connexion ouverte et ignore quels appels sont en cours : tout le suivi revient au code du développeur.\n\nLe premier résultat d'un appel lent prend cette forme, tirée de la documentation :\n\n```json\n{ \"type\": \"tool_result\", \"tool_use_id\": \"toolu_01\", \"content\": \"Started job 12. The tests are still running.\", \"status\": \"running\" }\n```\n\nLe résultat tardif reprend le même `tool_use_id` et n'a pas besoin de `status` s'il est final. Aucun outil n'est asynchrone par définition : l'application tranche à chaque appel.\n\n## Les contraintes documentées\n\nLe périmètre est étroit. Seuls les **outils personnalisés** définis dans la requête peuvent avoir des appels asynchrones. En sont exclus les outils serveur, ceux du connecteur MCP, les outils clients au schéma Anthropic (bash, éditeur de texte, mémoire, usage de l'ordinateur), les appels émis par le code de Claude en *programmatic tool calling* et l'outil `wait` lui-même.\n\nPlusieurs fonctionnalités voisines ne suivent pas :\n\n- le **traitement par lots** : dans un batch, une requête contenant l'outil `wait` ou un `status` se termine en erreur ;\n- le **tool runner** des SDK : indisponible, il faut appeler l'API directement ;\n- la **compaction à la demande** : erreur 400 dès qu'un résultat `running` ou tardif figure dans `messages`, même après la fin de tous les appels ;\n- les **fils de messages** : un appel long peut survivre au fil, d'où une erreur 404 `thread_not_found` à l'envoi du résultat.\n\nCôté modèles, la documentation liste sur l'API Claude les Fable 5 à 5.2, Mythos 5 à 5.2, Opus 5.5, Opus 5, Opus 4.8, Sonnet 5.5, Sonnet 5 et Haiku 5.5. La couverture varie selon les plateformes : sur Amazon Bedrock via bedrock-runtime, uniquement par InvokeModel et pas par Converse ; sur Microsoft Foundry hébergé sur Azure, ni Fable ni Mythos. Le champ `capabilities.async_tools.supported` de l'API Models permet de vérifier un modèle par programme.\n\n## Ce que ça change en pratique\n\nPour un agent de développement, le gain est direct : une suite de tests de quatre minutes, l'exemple retenu par la documentation, n'immobilise plus la conversation. La charge, en revanche, se déplace vers l'application. Elle doit tenir un registre des appels en cours, conserver la définition de chaque outil dans toutes les requêtes suivantes sous peine d'erreur 400, envoyer un seul résultat par appel et par message, et attendre une réponse de Claude entre deux résultats d'un même appel.\n\nLe coût n'est pas nul. Transmettre un résultat après coup demande en général une requête et une réponse de plus, d'où la recommandation de garder un résultat ordinaire pour les outils qui répondent en quelques secondes. L'API insère aussi son propre texte dans les résultats, compté dans les jetons d'entrée : un ou deux jetons par ligne de sortie dans un résultat tardif. Côté cache de prompt, ajouter `wait` en cours de route l'invalide, d'où la consigne de le déclarer dès la première requête ; une attente qui dépasse la durée de vie du cache le perd aussi.\n\nDeux mises en garde touchent à la sûreté. Pendant qu'un appel tourne, Claude peut déclencher un outil à risque, déploiement ou paiement, avant qu'une vérification ait abouti : l'application doit faire respecter elle-même ces contrôles, et ne pas assimiler un message porteur de résultats tardifs à une approbation de l'utilisateur. Par ailleurs, Claude peut, dans de rares cas, rappeler le même outil sans tenir compte du résultat tardif ; la documentation demande de rendre ces répétitions inoffensives.\n\nUn cas particulier concerne Claude Haiku 5.5, qui néglige plus souvent un résultat tardif lorsque le texte de l'utilisateur arrive dans le même message. Pour ce modèle, la documentation recommande d'envoyer le résultat seul, puis le message de l'utilisateur après la réponse de Claude.",
+  "tags": [
+    "outils",
+    "api",
+    "agents",
+    "async tools"
+  ],
+  "sources": [
+    {
+      "titre": "Claude Platform Docs — Release notes (9 décembre 2026)",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview",
+      "consultee": "2026-12-10"
+    },
+    {
+      "titre": "Claude Platform Docs — Async tools",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools",
+      "consultee": "2026-12-10"
+    },
+    {
+      "titre": "Claude Platform Docs — Make tool calls async",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/make-tool-calls-async",
+      "consultee": "2026-12-10"
+    },
+    {
+      "titre": "Claude Platform Docs — Async tools with other features",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools-with-other-features",
+      "consultee": "2026-12-10"
+    },
+    {
+      "titre": "Claude Platform Docs — Async tools in Claude Managed Agents",
+      "url": "https://platform.claude.com/docs/en/managed-agents/async-tools",
+      "consultee": "2026-12-10"
+    }
+  ],
+  "statut": "publie"
+}
