@@ -1,0 +1,33 @@
+{
+    "slug": "gemini-transcribe-1",
+    "titre": "Gemini Transcribe 1 : Google renomme et renouvelle ses modèles de transcription",
+    "date": "2026-12-11T08:00:00+01:00",
+    "type": "actu",
+    "labo": "gemini",
+    "chapeau": "Google publie Gemini Transcribe 1, pour les fichiers jusqu’à 8 heures, et Transcribe Live 1, pour le temps réel. Plus précis que Gemini 3.5 Transcribe, mais la diarisation reste limitée à 15 minutes.",
+    "corps": "Google DeepMind a publié le 10 décembre 2026 deux modèles de reconnaissance vocale : **Gemini Transcribe 1** (`gemini-transcribe-1`), pour les fichiers enregistrés, et **Gemini Transcribe Live 1** (`gemini-transcribe-live-1`), pour la transcription en flux continu. Ils succèdent, dans la communication de Google, à Gemini 3.5 Transcribe et Gemini 3.5 Transcribe Live, que les deux nouveaux modèles dépassent sur les mesures publiées.\n\nLe changement le plus visible est le nom. Google indique que ce sont les premiers modèles « Gemini Audio » à suivre un nouveau système de nommage. Le billet ne détaille pas ce système au-delà de ces deux noms. La fiche de modèle de Google DeepMind les présente tous deux comme disponibles en version générale.\n\nCôté développeurs, l'accès passe par l'API Gemini et Google AI Studio, et par l'API de Gemini for business côté entreprise. Les mêmes modèles servent aussi les sous-titres automatiques de YouTube, Shorts compris, et l'application Gemini ; leur arrivée dans Chrome et Google Antigravity est en cours de déploiement.\n\n## Deux modèles, deux profils\n\nLes deux modèles ne visent pas le même usage, et leurs limites le montrent.\n\n**Gemini Transcribe 1** traite l'audio préenregistré en lot :\n\n- jusqu'à **8 heures** d'audio par fichier ;\n- **93 langues** ;\n- horodatage au niveau du mot ;\n- vocabulaire personnalisé jusqu'à **1 000 termes** par requête, pour orienter l'orthographe de noms propres ou de termes métier ;\n- fenêtre de **1 million de jetons** en entrée et 256 000 en sortie, selon la fiche de modèle.\n\n**Gemini Transcribe Live 1** est conçu pour les agents vocaux en temps réel :\n\n- transcription en flux avec une latence inférieure à la seconde, selon Google ;\n- **88 langues** ;\n- prise en charge de l'audio téléphonique compressé en 8 kHz, des échanges rapides entre interlocuteurs et des codes alphanumériques dictés ;\n- fenêtre de 32 000 jetons en entrée et 8 000 en sortie ;\n- même plafond de 1 000 termes de vocabulaire personnalisé.\n\nGoogle cite Pipecat, Agora, LiveKit et Stream parmi les plateformes d'agents vocaux qui intègrent déjà la version Live.\n\n## Ce que disent les chiffres\n\nLes mesures publiées proviennent de Google et de classements tiers qu'il reprend ; la documentation ne détaille pas les protocoles complets.\n\nSur le classement d'Artificial Analysis, Gemini Transcribe 1 obtient un taux d'erreur sur les mots (WER, *word error rate*, la proportion de mots mal transcrits) de **2,2 %** en mode non diffusé, contre **2,6 %** pour Gemini 3.5 Transcribe. Google annonce aussi un traitement des fichiers environ **30 % plus rapide** que son prédécesseur.\n\nPour la version Live, Google revendique la première place du classement Voice Arena en diffusion continue, avec un WER de **6,1 %** et une exactitude des entités nommées de **72,7 %**, et un WER de **2,6 %** sur le volet diffusion d'Artificial Analysis. Sur le jeu de test FLEURS, 19 des 25 principales langues évaluées passent sous les 5 % d'erreur. Google affirme aussi que la version Live devance la concurrence en environnement bruité sur le jeu SVQ, sans publier de chiffre pour ce résultat.\n\n## Ce que ça change en pratique\n\nPour un produit qui transcrit des réunions, des conférences téléphoniques ou des podcasts, Gemini Transcribe 1 accepte des enregistrements longs en une seule requête, jusqu'à huit heures. Le piège est la diarisation, c'est-à-dire l'attribution de chaque passage à un locuteur : elle couvre jusqu'à huit voix, mais uniquement sur des enregistrements de **15 minutes au plus**. Au-delà, les pages consultées n'indiquent pas de diarisation. Une réunion d'une heure à plusieurs participants n'aura donc pas d'étiquetage des locuteurs sans découpage préalable.\n\nPour un centre de contacts ou un agent vocal téléphonique, la version Live cible explicitement l'audio 8 kHz et la dictée de références alphanumériques. La fenêtre de 32 000 jetons en entrée est en revanche nettement plus étroite que celle du modèle par lots : elle est pensée pour des sessions courtes, pas pour accumuler une longue conversation.\n\nTrois zones d'ombre subsistent à la date de publication :\n\n- **le tarif** : ni le billet d'annonce ni la fiche de modèle ne donnent de prix ;\n- **le sort de Gemini 3.5 Transcribe** : les pages consultées ne disent pas s'il est déprécié ni à quelle date il serait retiré, ce qui compte pour les intégrations existantes ;\n- **la procédure d'appel** : le billet ne précise pas si les nouveaux modèles reprennent les mêmes paramètres que leurs prédécesseurs. Un changement d'identifiant de modèle est le minimum à prévoir pour migrer, et la documentation de l'API reste à vérifier avant toute bascule.",
+    "tags": [
+        "modèles",
+        "audio",
+        "transcription",
+        "agents vocaux"
+    ],
+    "sources": [
+        {
+            "titre": "Google — Gemini Transcribe 1 et Gemini Transcribe Live 1 (billet d’annonce)",
+            "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
+            "consultee": "2026-12-11"
+        },
+        {
+            "titre": "Google DeepMind — AI transcription (fiche des modèles Gemini Transcribe)",
+            "url": "https://deepmind.google/models/gemini-audio/ai-transcription/",
+            "consultee": "2026-12-11"
+        },
+        {
+            "titre": "Google DeepMind — Gemini Audio",
+            "url": "https://deepmind.google/models/gemini-audio/",
+            "consultee": "2026-12-11"
+        }
+    ],
+    "statut": "publie"
+}
