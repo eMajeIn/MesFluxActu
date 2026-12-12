@@ -1,0 +1,43 @@
+{
+  "slug": "openai-gpt-6-3-astra",
+  "titre": "GPT-6.3 Astra : OpenAI ajoute l'audio et le raisonnement persistant, retire deux modes",
+  "date": "2026-12-12T08:00:00+01:00",
+  "type": "actu",
+  "labo": "openai",
+  "chapeau": "Le 11 décembre 2026, OpenAI a publié GPT-6.3 Astra. Prix, contexte et date limite de connaissances restent ceux de GPT-6.2 Astra ; l'audio devient une entrée native, et les modes Pro et Ultrafast disparaissent.",
+  "corps": "Le 11 décembre 2026, le journal des modifications de l'API d'OpenAI a enregistré GPT-6.3 Astra (`gpt-6.3-astra`), présenté par la société comme son modèle de tête. Le même jour, le déploiement a commencé dans ChatGPT et dans Codex pour les offres Plus, Pro, Business, Edu et Enterprise, et le modèle est devenu appelable dans les API Chat Completions, Responses et Batch.\n\nL'enveloppe technique ne bouge pas. La fiche du modèle reprend à l'identique celle de GPT-6.2 Astra : fenêtre de contexte de 1 050 000 jetons, dont 922 000 en entrée au maximum et 128 000 en sortie, date limite de connaissances au 18 mai 2026, et même grille tarifaire — 8 dollars le million de jetons en entrée, 0,40 dollar en entrée lue dans le cache, 40 dollars en sortie. Au-delà de 272 000 jetons d'entrée, les tarifs longue fenêtre s'appliquent à toute la requête : 16 dollars en entrée, 60 en sortie.\n\nCe qui change tient à trois choses, et l'une d'elles est un retrait. Le modèle accepte l'audio en entrée. Un mode de raisonnement persistant, en bêta, autorise jusqu'à vingt-quatre heures de travail sur un même tour. Et deux modes de service de la génération précédente, Pro et Ultrafast, ne sont plus pris en charge.\n\n## L'audio entre dans le contexte, la vidéo passe par un outil\n\nLa fiche de GPT-6.2 Astra ne listait que le texte et l'image en entrée. Celle de GPT-6.3 Astra ajoute l'audio ; la sortie reste exclusivement textuelle. Le journal des modifications précise que l'API Responses accepte l'audio directement, sans transcription préalable. Le billet d'annonce justifie ce choix par ce qu'une transcription perd — changements de ton, bruits de fond.\n\nLa vidéo n'est pas une modalité d'entrée au sens de la fiche technique : elle arrive par un outil de l'API Responses, `video_read`, décrit dans le journal des modifications comme laissant le modèle choisir les segments à inspecter, y revenir pour obtenir davantage d'images, ou en écouter la bande son. La documentation propre à cet outil n'était pas accessible aux adresses consultées pour cet article : noms de paramètres, formats acceptés et coût en jetons ne sont donc pas repris ici.\n\n## Vingt-quatre heures de raisonnement, sous conditions\n\nLe mode persistant est le seul ajout fonctionnel documenté dans le détail. Il s'active par une combinaison de champs précise et refuse d'être mélangé à un effort de raisonnement fixe :\n\n```json\n{\n  \"model\": \"gpt-6.3-astra\",\n  \"background\": true,\n  \"input\": \"…\",\n  \"tools\": [{ \"type\": \"clock\" }],\n  \"reasoning\": { \"experimental\": { \"persistent\": { \"deadline\": \"24h\" } } }\n}\n```\n\n`\"24h\"` est la seule valeur admise pour `deadline`, et `reasoning.effort` doit rester absent — les cinq niveaux habituels, de `low` à `max`, ne s'emploient pas ici. Le décompte commence à l'activation, et il est plus généreux avec le fournisseur qu'avec l'appelant : le temps d'attente en file en mode `background` comme le temps passé à attendre un outil sont imputés sur les vingt-quatre heures. Une étape déjà lancée peut en revanche se terminer après l'échéance. Deux événements remettent le compteur à zéro : `turn_start` après la réponse finale, `configuration_update` en cours de tour.\n\nQuand l'échéance tombe, le flux émet `response.incomplete` avec `incomplete_details.reason` valant `reasoning_deadline_exceeded`. Pour prolonger une tâche sur plusieurs requêtes, il faut répéter chaque fois les réglages `reasoning` et les outils, `clock` compris. La documentation signale trois incompatibilités : l'API Conversations, le paramètre `truncation`, et le multi-agent de l'API Responses.\n\n## Ce que ça change en pratique\n\nPour qui appelle GPT-6.2 Astra sans réglage particulier, la bascule se résume à un identifiant de modèle à changer : le guide de migration indique que les autres réglages, outils et niveaux d'effort peuvent généralement rester en place. Pour les autres, le retrait de deux modes impose une relecture du code.\n\nLe mode Pro disparaît : il faut retirer `mode` de l'objet `reasoning`, l'API retombant sur le mode standard. Le mode Ultrafast disparaît aussi — la fiche de GPT-6.2 Astra le facturait trois fois le tarif standard — et le `service_tier` doit passer de `\"ultrafast\"` à `\"fast\"`, ou être omis pour laisser jouer le réglage par défaut du projet. Dans l'API Agents, l'opération est moins indulgente : le changement de palier doit figurer dans la même requête que le changement de modèle, et une requête qui omet le palier conserve `\"ultrafast\"` et échoue. Pour un agent enregistré, le guide demande de poser `service_tier` à `\"fast\"` ou `\"auto\"` en même temps que `model`, avec un effet limité aux nouvelles sessions ; pour une session en cours, de poser `agent.service_tier` à `\"fast\"` ou à `null` en même temps que `agent.model`.\n\nCôté gains annoncés, OpenAI fait état d'un débit supérieur de 25 % en modes standard et rapide dans l'API, et d'un quota d'usage multiplié par trois dans ChatGPT pour Plus, Pro et Business. Son propre tableau comparatif donne 67,3 % sur Terminal-Bench 4.1, contre 65,8 % à Claude Opus 5.5 et à Claude Fable 5.2 et 61,2 % à Gemini 4 Neon, mais place GPT-6.3 Astra en retrait sur deux autres entrées du même tableau : AA Intelligence Index v5.0.2 (64,0 contre 64,8) et FrontierCode-AA 2.0 (48,4 % contre 48,8 %), les deux fois derrière Claude Fable 5.2. Le mode persistant y est crédité de 78,5 % sur des problèmes ouverts de recherche en mathématiques, contre 67,3 % à effort `max`. Aucun protocole n'accompagne ce tableau.\n\nLe billet indique enfin que le modèle atteint les mêmes seuils du Preparedness Framework que GPT-6.2 Astra : « Critical » en cybersécurité, « High » en biologie et chimie ainsi que pour l'auto-amélioration.",
+  "tags": [
+    "modeles",
+    "api",
+    "raisonnement",
+    "audio"
+  ],
+  "sources": [
+    {
+      "titre": "OpenAI — Introducing GPT-6.3 Astra",
+      "url": "https://openai.com/index/introducing-gpt-6-3-astra/",
+      "consultee": "2026-12-12"
+    },
+    {
+      "titre": "OpenAI — Fiche du modèle gpt-6.3-astra",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "consultee": "2026-12-12"
+    },
+    {
+      "titre": "OpenAI — Journal des modifications de l'API",
+      "url": "https://developers.openai.com/changelog",
+      "consultee": "2026-12-12"
+    },
+    {
+      "titre": "OpenAI — Guide du raisonnement persistant",
+      "url": "https://developers.openai.com/api/docs/guides/persistent-reasoning",
+      "consultee": "2026-12-12"
+    },
+    {
+      "titre": "OpenAI — Guide de migration vers GPT-6.3 Astra",
+      "url": "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra",
+      "consultee": "2026-12-12"
+    }
+  ],
+  "statut": "publie"
+}
