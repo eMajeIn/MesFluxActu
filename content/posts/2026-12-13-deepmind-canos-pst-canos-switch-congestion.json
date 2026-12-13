@@ -1,0 +1,38 @@
+{
+  "slug": "deepmind-canos-pst-canos-switch-congestion",
+  "titre": "DeepMind publie CANOS-PST et CANOS-Switch, deux modèles contre la congestion du réseau",
+  "date": "2026-12-13T08:00:00+01:00",
+  "type": "actu",
+  "labo": "gemini",
+  "chapeau": "Le 11 décembre 2026, Google DeepMind a présenté deux réseaux de neurones de graphes qui règlent déphaseurs et sectionneurs pour réduire les surcharges de lignes. Le gain annoncé porte sur le temps de calcul, pas sur la qualité des solutions.",
+  "corps": "Le 11 décembre 2026, l'équipe Energy Grids de Google DeepMind a publié un billet consacré à deux modèles destinés à réduire la congestion des réseaux de transport d'électricité : CANOS-PST et CANOS-Switch. Les articles correspondants sont déposés sur arXiv, sous les identifiants 2612.08029 et 2612.11860.\n\nLa congestion survient quand la puissance transitant par une ligne dépasse sa limite thermique. Les gestionnaires la résolvent le plus souvent en modifiant la production, ce qui coûte cher. Le billet chiffre la facture à plus de 17 milliards de dollars aux États-Unis en 2025 et à environ 8,9 milliards d'euros en Europe en 2024 ; l'article CANOS-Switch précise que le chiffre américain représente une hausse de plus de 40 % sur un an, d'après un rapport de Grid Strategies.\n\nLes deux modèles visent des leviers dits non coûteux : CANOS-PST règle les prises des transformateurs déphaseurs, qui réorientent les flux sans toucher à la production ; CANOS-Switch ouvre et ferme des sectionneurs de poste. Chacun est un réseau de neurones de graphes, et aucun n'est déployé.\n\n## Ce que mesurent les deux articles\n\nCANOS-PST intègre un solveur de Newton-Raphson différentiable dans sa passe avant, ce qui impose l'équilibre de puissance en courant alternatif par construction. Il est évalué sur trois réseaux GOC3 issus de la compétition ARPA-E Grid Optimization : 37, 617 et 1576 bus, portant respectivement 2, 6 et 29 déphaseurs. Avec 33 positions de prise par appareil, l'espace de configuration du plus grand atteint 33 puissance 29, soit environ 10 puissance 44. Les auteurs génèrent par réseau 27 000 exemples d'entraînement, 1 500 de validation et 1 500 de test.\n\nSur le réseau à 1576 bus, le modèle réduit la surcharge totale de 31 % par rapport à l'état initial — 29 % sur le jeu de test complet —, la charge maximale d'une ligne de 5,1 % et le nombre de lignes en surcharge de 21 %. Le billet dit qu'il égale un optimiseur traditionnel. L'article est plus mesuré : la référence, nommée Relax-then-Round, fait mieux de 7,6 points de pourcentage. Sur le réseau à 617 bus, l'écart est explicite : 22 % contre 27 %.\n\nLe gain porte sur le temps. À 1576 bus, le temps médian de résolution passe de 5,32 secondes pour Relax-then-Round à 0,08 seconde pour CANOS-PST, soit un facteur 76. En traitant 256 scénarios en lot sur un seul GPU, le facteur annoncé par rapport au solveur IPOPT monte à 2 456. Les « deux à trois ordres de grandeur » du billet supposent donc le traitement par lots. Autre écart peu mis en avant : CANOS-PST converge sur 100 % des exemples de test, contre 59,7 % pour Relax-then-Round sur le réseau à 1576 bus.\n\n## CANOS-Switch, et le prix de l'absence d'étiquettes\n\nCANOS-Switch est évalué sur des réseaux synthétiques de 37, 617 et 2000 bus, comportant 3, 11 et 15 sectionneurs. Le jeu de données compte 30 000 exemples pour le plus petit et 100 000 pour les deux autres. Deux variantes sont comparées : une non supervisée, qui n'a vu aucune solution de référence, et une semi-supervisée, entraînée sur des configurations étiquetées.\n\nLa variante non supervisée fait mieux que la référence DC-then-AC sur les réseaux à 37 et 2000 bus, et légèrement moins bien sur celui à 617 bus. La semi-supervisée la dépasse sur les trois, au prix de l'obtention d'étiquettes. Sur le réseau à 2000 bus, les auteurs annoncent trois ordres de grandeur de moins que DC-then-AC et quatre de moins qu'un solveur MINLP. Les temps des références sont mesurés sur 8 vCPU, l'inférence sur un seul NVIDIA H100 en lot de taille 1.\n\nLes pourcentages du billet — 21 % de réduction pour CANOS-Switch, contre 10 % pour un solveur approché rapide et 20 % pour un optimiseur lent et précis — portent sur le réseau à 15 sectionneurs, c'est-à-dire celui de 2000 bus. L'article signale une faiblesse propre au modèle : après sa dernière couche de flux de puissance, il peut violer les bornes de tension, que les références respectent à 10 puissance -8 p.u. près. La violation moyenne au bus le plus défavorable reste sous 0,01 p.u.\n\n## Ce que ça change en pratique\n\nCe que ces travaux apportent n'est pas une meilleure solution, c'est le droit d'en calculer beaucoup. Les auteurs de CANOS-PST citent une taille de lot de 168, soit la résolution horaire d'une semaine : un horizon que les optimiseurs exacts ne couvrent pas en pratique. Sur les réseaux de CANOS-Switch, la force brute n'est tractable que sur les deux plus petits.\n\nLes limites sont posées par les auteurs. Chaque modèle ne pilote qu'un type d'équipement, séparément, alors qu'une salle de contrôle les coordonne ; les deux articles renvoient cette coordination aux travaux ultérieurs. CANOS-PST ne traite que des instantanés statiques, sans analyse de contingence ni optimisation multi-période, et les déphaseurs seuls ne lèvent pas toute la congestion. L'équipe de CANOS-Switch note un biais de sa propre comparaison : les temps des références viennent de solveurs libres, pas de produits commerciaux.\n\nEnfin, tout repose sur des réseaux synthétiques, et le billet ne mentionne ni code ni jeu de données publié. Il indique qu'une évaluation par des experts du domaine est requise avant tout usage en salle de contrôle. La famille CANOS existait déjà : le modèle initial, décrit dans arXiv:2403.17660 en mars 2024, prédisait la répartition de production à 1 % du coût optimal en 33 à 65 millisecondes, sur des réseaux allant jusqu'à 10 000 bus. Ces deux-là l'étendent à deux leviers topologiques, un à la fois.",
+  "tags": [
+    "recherche",
+    "énergie",
+    "graphes",
+    "optimisation"
+  ],
+  "sources": [
+    {
+      "titre": "Google DeepMind — CANOS-PST and CANOS-Switch: easing power grid congestion",
+      "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+      "consultee": "2026-12-13"
+    },
+    {
+      "titre": "arXiv:2612.08029 — Fast, Data-driven Congestion Management using Phase-shifting Transformers",
+      "url": "https://arxiv.org/abs/2612.08029",
+      "consultee": "2026-12-13"
+    },
+    {
+      "titre": "arXiv:2612.11860 — Neural Switch Optimization in Power Grids",
+      "url": "https://arxiv.org/abs/2612.11860",
+      "consultee": "2026-12-13"
+    },
+    {
+      "titre": "arXiv:2403.17660 — CANOS: A Fast and Scalable Neural AC-OPF Solver Robust To N-1 Perturbations",
+      "url": "https://arxiv.org/abs/2403.17660",
+      "consultee": "2026-12-13"
+    }
+  ],
+  "statut": "publie"
+}
