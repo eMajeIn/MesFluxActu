@@ -1,0 +1,53 @@
+{
+  "slug": "mistral-deploiements-clouds-tiers",
+  "titre": "Mistral : faire tourner ses modèles sur un cloud tiers",
+  "date": "2026-12-16T09:00:00+01:00",
+  "type": "explication",
+  "labo": "mistral",
+  "fonctionnalite": "déploiements sur clouds tiers",
+  "chapeau": "Azure, Bedrock, Vertex, Snowflake, watsonx, Outscale : Mistral documente six clouds qui hébergent ses modèles. Les catalogues, les API et les SDK y diffèrent, et ce sont ces écarts qui comptent.",
+  "corps": "Une entreprise déjà engagée sur un cloud — budget, IAM, conformité, données au même endroit — n'a pas toujours envie d'ouvrir un compte chez un fournisseur de modèles de plus. Mistral documente la sortie de secours : faire tourner ses modèles commerciaux chez un tiers, « sous forme d'endpoints gérés que l'on interroge comme n'importe quel autre modèle de ce fournisseur ».\n\nSix plateformes sont décrites, chacune avec sa page : Azure AI, Amazon Bedrock, Google Cloud Vertex AI, Snowflake Cortex, IBM watsonx.ai et Outscale. Ce journal avait traité l'inférence régionale, qui épingle la zone géographique d'un appel sur la plateforme de Mistral ; il s'agit ici d'autre chose, un déplacement de l'endpoint lui-même vers l'infrastructure d'un autre fournisseur.\n\nLe point important pour un développeur se lit dans le détail des pages : le catalogue de modèles, la forme de l'API et le SDK changent d'un cloud à l'autre.\n\n## Ce que c'est\n\nCinq des six plateformes exposent des endpoints serverless : aucune infrastructure à gérer, facturation à l'usage de l'endpoint. Azure AI propose en plus des endpoints temps réel, dont la facturation est adossée au quota de GPU que l'on choisit de déployer. Outscale sort du lot : par le marketplace, on souscrit à un service qui provisionne pour soi une machine virtuelle et un GPU, puis y déploie le modèle.\n\nLes catalogues diffèrent, et la comparaison est la première information à relever :\n\n- **Azure AI** — Mistral Medium 3.5, Mistral Large 3 (25.12), Mistral Small (25.06), Document AI (avec OCR 4), Ministral 3B (24.10), Codestral (25.01).\n- **Amazon Bedrock** — Mistral Large 3 (25.12), Ministral 3 en 3B, 8B et 14B (25.12), Mistral Large (24.07 et 24.02), Mistral Small (24.02), Pixtral Large (25.02), ainsi que Mixtral 8x7B et Mistral 7B.\n- **Vertex AI** — Mistral Medium 3 (25.05), Codestral 2 (25.08), Mistral OCR (25.05), Mistral Small (25.03).\n- **Snowflake Cortex** — Mistral Large et Mistral 7B.\n- **IBM watsonx.ai** — Mistral Large seul.\n- **Outscale** — Mistral Small (24.09), Codestral (24.05), Ministral 8B (24.10).\n\nAucune de ces listes ne recouvre le catalogue de la plateforme Mistral. Les pages ne disent pas pourquoi un modèle y arrive ou non, ni dans quel délai.\n\n## Comment ça marche\n\nL'accès au modèle se demande différemment selon le fournisseur. Sur Bedrock, on demande l'accès au modèle choisi dans la console, en suivant la procédure d'AWS, avec un compte dans une région qui prend en charge Bedrock et ce modèle — la disponibilité varie par région. Sur Vertex AI, il faut un projet Google Cloud avec l'API Vertex AI activée, les rôles IAM *Vertex AI User* et *Consumer Procurement Entitlement Manager*, puis l'activation du modèle depuis sa fiche dans le Model Garden. Sur Snowflake Cortex, le compte doit être dans une région compatible et le principal appelant doit porter le rôle de base de données `CORTEX_USER`. Sur watsonx.ai, il faut un projet watsonx et un Service ID disposant d'une politique d'accès au service Watson Machine Learning, ce Service ID devant être ajouté au projet comme `EDITOR` avant de générer une clé d'API.\n\nL'interrogation, ensuite, emprunte la forme de chaque plateforme. Mistral publie des clients dédiés pour trois d'entre elles. Azure passe par `MistralAzure`, construit avec un endpoint et une clé lus dans `AZUREAI_ENDPOINT` et `AZUREAI_API_KEY` ; le nom de modèle à passer est la chaîne `azureai`. Vertex passe par `MistralGoogleCloud` (paquet `mistralai[gcp]`) ou, dans la version 2 du SDK, par `MistralGCP`, dont l'authentification se fait automatiquement et dont la région vaut `europe-west4` par défaut ; le modèle s'y écrit comme la concaténation d'un nom et d'une version. Outscale s'interroge avec le client `Mistral` standard, auquel on passe simplement `server_url`, l'endpoint déployé exposant une API REST compatible.\n\nLes deux dernières plateformes n'utilisent pas du tout l'API de Mistral. Bedrock s'appelle par l'API Converse d'AWS. Snowflake Cortex expose les modèles par la fonction SQL `COMPLETE`, utilisable directement en SQL ou en Python avec Snowpark ML.\n\n## En pratique\n\nSur Bedrock, l'appel se fait en boto3 — la documentation demande la version 1.34.131 ou ultérieure — après avoir posé deux variables d'environnement, `AWS_REGION` (par exemple `us-west-2`) et `AWS_BEDROCK_MODEL_ID` (par exemple `mistral.mistral-large-2407-v1:0`) :\n\n```python\nimport boto3\nimport os\n\nregion = os.environ.get(\"AWS_REGION\")\nmodel_id = os.environ.get(\"AWS_BEDROCK_MODEL_ID\")\n\nbedrock_client = boto3.client(service_name='bedrock-runtime', region_name=region)\n\nuser_msg = \"Who is the best French painter? Answer in one short sentence.\"\nmessages = [{\"role\": \"user\", \"content\": [{\"text\": user_msg}]}]\ntemperature = 0.0\nmax_tokens = 1024\n\nparams = {\"modelId\": model_id,\n          \"messages\": messages,\n          \"inferenceConfig\": {\"temperature\": temperature,\n                              \"maxTokens\": max_tokens}}\n\nresp = bedrock_client.converse(**params)\n\nprint(resp[\"output\"][\"message\"][\"content\"][0][\"text\"])\n```\n\nLa structure est celle d'AWS, pas celle de Mistral : `modelId`, un contenu de message en liste de blocs `{\"text\": ...}`, et les paramètres d'échantillonnage regroupés dans `inferenceConfig`. Le même appel en ligne de commande s'écrit `aws bedrock-runtime converse` avec `--model-id` et `--messages`.\n\nSur Snowflake, le même appel est une requête SQL :\n\n```sql\nSELECT SNOWFLAKE.CORTEX.COMPLETE('mistral-large2', 'Who is the best French painter? Answer in one short sentence.');\n```\n\nEt sur Outscale, l'endpoint déployé répond sur `/v1/chat/completions`, interrogeable au client Mistral habituel :\n\n```python\nimport os\nfrom mistralai import Mistral\nclient = Mistral(server_url=os.environ[\"OUTSCALE_SERVER_URL\"])\nresp = client.chat.complete(\n    model=os.environ[\"OUTSCALE_MODEL_NAME\"],\n    messages=[\n        {\n            \"role\": \"user\",\n            \"content\": \"Who is the best French painter? Answer in one short sentence.\",\n        }\n    ],\n    temperature=0\n)\nprint(resp.choices[0].message.content)\n```\n\nLes noms de modèle attendus dans `OUTSCALE_MODEL_NAME` sont ceux du déploiement, par exemple `small-2409` ou `codestral-2405`.\n\n**Cas d'usage.** Un assureur français héberge ses données de sinistres chez Outscale pour des raisons de souveraineté, et son service juridique refuse que des pièces de dossier sortent vers un endpoint public. Plutôt que de négocier une dérogation, l'équipe souscrit au service Mistral du marketplace Outscale : la machine virtuelle et le GPU sont provisionnés dans le même périmètre que les données, et le code applicatif change d'une ligne — le client `Mistral` reçoit un `server_url` au lieu d'une clé d'API de la plateforme. Le compromis est visible dans le catalogue : les modèles disponibles sur Outscale sont Mistral Small (24.09), Codestral (24.05) et Ministral 8B (24.10), pas les sorties les plus récentes.\n\n## Ce que ça change, et où ça s'arrête\n\n**L'apport.** La facturation, les identités et le périmètre réseau restent ceux du cloud déjà en place. Pour une équipe qui a déjà fait valider Bedrock ou Vertex par sa conformité, c'est la différence entre un ticket de configuration et un nouveau contrat fournisseur. Sur trois plateformes, le SDK de Mistral absorbe une partie de l'écart : le code ressemble à celui écrit pour la plateforme, à l'objet client près.\n\n**Le coût.** Les pages consultées ne donnent aucun prix. La facturation passe par le fournisseur, selon son propre modèle — à l'usage de l'endpoint dans le cas serverless, au quota de GPU pour les endpoints temps réel d'Azure, et au service provisionné pour Outscale.\n\n**Ce qui n'est pas portable.** Un code écrit pour la plateforme Mistral ne se transpose pas sans réécriture. Sur Bedrock, il faut passer à l'API Converse ; sur Snowflake, à une fonction SQL ; sur Azure, le nom de modèle devient la chaîne `azureai` et non le nom du modèle. Les pages consultées ne comparent pas les fonctionnalités disponibles sur chaque cloud avec celles de la plateforme Mistral : rien n'y indique si le cache de prompt, le traitement par lots ou les sorties structurées suivent. En l'absence de cette information, mieux vaut vérifier fournisseur par fournisseur avant de s'engager.\n\n**Un piège explicite.** La page watsonx.ai porte un avertissement qui mérite d'être lu avant d'écrire la première requête : ses exemples utilisent le paquet Python `mistral_common` pour formater les messages avec les jetons spéciaux attendus, et la documentation demande d'éviter de passer des chaînes brutes ou de manipuler ces jetons à la main, « au risque d'erreurs de tokenisation silencieuses qui dégradent la qualité des sorties ». Les versions testées y sont indiquées : `httpx` 0.27.2, `ibm-watsonx-ai` 1.1.11 et `mistral_common` 1.4.4.",
+  "tags": [
+    "déploiement",
+    "cloud",
+    "api"
+  ],
+  "sources": [
+    {
+      "titre": "Mistral — Cloud deployments",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "Mistral — Amazon Bedrock",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments/amazon-bedrock",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "Mistral — Azure AI",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments/azure",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "Mistral — Vertex AI",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments/vertex",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "Mistral — Snowflake Cortex",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments/sfcortex",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "Mistral — IBM watsonx.ai",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments/ibm-watsonx",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "Mistral — Outscale",
+      "url": "https://docs.mistral.ai/inference/deployment/cloud-deployments/outscale",
+      "consultee": "2026-12-16"
+    }
+  ],
+  "statut": "publie"
+}
