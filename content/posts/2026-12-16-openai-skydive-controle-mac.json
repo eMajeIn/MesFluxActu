@@ -1,0 +1,33 @@
+{
+  "slug": "openai-skydive-controle-mac",
+  "titre": "Skydive : OpenAI fait piloter le Mac par ChatGPT, avec un quota en heures",
+  "date": "2026-12-16T08:00:00+01:00",
+  "type": "actu",
+  "labo": "openai",
+  "chapeau": "Le 14 décembre 2026, OpenAI a lancé Skydive dans l'application ChatGPT pour Mac : un agent qui voit l'écran, clique et tape. Réservé aux offres Pro hors Europe et aux sièges Business Premium.",
+  "corps": "Le 14 décembre 2026, OpenAI a mis en service Skydive dans l'application de bureau ChatGPT pour macOS. La fonctionnalité donne à ChatGPT la capacité de voir l'écran de la machine, d'y cliquer et d'y saisir du texte dans les applications ouvertes, à partir d'une consigne écrite ou dictée. Les notes de version de ChatGPT enregistrent le même jour la fusion des espaces Chat et Work en une seule interface.\n\nCe n'est pas le premier pilotage d'ordinateur logé dans ChatGPT. OpenAI compare d'ailleurs Skydive à la fonctionnalité de *computer use* déjà présente, et prend pour référence le même modèle, GPT-6.1 Terra. L'écart revendiqué porte sur la vitesse, pas sur la justesse.\n\nLe déplacement est ailleurs : la machine pilotée est celle de l'utilisateur. Skydive réclame l'autorisation d'enregistrement de l'écran, puis celle d'accessibilité — ou de contrôle de l'appareil et d'accès aux données, selon l'intitulé du réglage — pour cliquer et taper. L'accès au micro reste facultatif, et sert à la dictée.\n\n## Ce que recouvre le gain de vitesse\n\nOpenAI situe Skydive à plus de dix fois la vitesse de son pilotage d'ordinateur précédent dans ChatGPT. Le détail est plus instructif que ce chiffre global : le temps de réponse est annoncé 17 fois plus court au niveau de service Default et 26 fois au niveau Fastest, la référence étant le même modèle — GPT-6.1 Terra, niveau Fast — tel qu'il est utilisé par l'ancienne fonctionnalité.\n\nSur OSWorld 2.1, un banc d'essai de tâches de bureau, OpenAI rapporte environ 2 minutes par tâche contre 11 auparavant, pour une justesse qu'il qualifie de comparable. La page rappelle au passage le temps médian relevé chez un opérateur humain sur ce même banc : 1,6 heure par tâche. Ces gains sont attribués aux travaux récents de la famille GPT-6 sur la vitesse, la justesse et l'alignement du pilotage d'ordinateur, sans que le modèle exact qui fait tourner Skydive soit nommé.\n\n## Un budget compté en heures, prélevé aussi sur Codex\n\nSkydive n'a pas de quota propre : il puise dans les limites d'usage existantes de ChatGPT et de Codex, aussi bien lorsqu'il agit que pendant qu'il écoute. OpenAI publie la conversion en heures, dans l'hypothèse où la totalité de l'allocation y serait consacrée :\n\n- Pro 100 : 5 heures par semaine ;\n- Pro 200 : 10 heures ;\n- Pro 500 au niveau Default : 25 heures ;\n- Pro 500 au niveau Fastest : 2,7 heures ;\n- Business Premium : 5 heures.\n\nLe niveau Fastest n'est proposé que sur Pro 500 et consomme l'allocation plus vite : d'où l'écart entre 25 et 2,7 heures à l'intérieur d'une même offre. L'article d'aide décrit le comportement aux bornes. Skydive marque une pause et demande s'il faut continuer au premier franchissement de la moitié de l'allocation ; atteindre 100 % n'interrompt pas automatiquement une tâche en cours ; une fois l'usage inclus et les crédits épuisés, la session se termine sur un message d'épuisement. Les crédits payants sont décomptés à la seconde, à raison de 50 crédits par minute au niveau Default. Une tâche mise en pause ne repart pas d'elle-même quand l'allocation se renouvelle.\n\n## Ce que ça change, en pratique\n\nLes conditions d'accès sont étroites. Il faut macOS 26 ou une version ultérieure et l'application de bureau pour Mac ; Windows n'est pas pris en charge, quelle que soit l'offre souscrite. Côté abonnement, Skydive est ouvert aux offres Pro 100, Pro 200 et Pro 500 — mais pas dans l'Espace économique européen, au Royaume-Uni ni en Suisse — ainsi qu'aux sièges Business Premium, partout où ChatGPT est disponible. Ni ChatGPT Plus ni Business Standard n'y donnent droit. OpenAI indique travailler à l'ouverture de Windows et des régions exclues, sans fournir de calendrier.\n\nPour l'usage courant, le raccourci clavier par défaut est Control + Espace. Un bouton d'arrêt interrompt la tâche, et deux pressions sur Échap en moins d'une seconde produisent le même effet ; bouger la souris ou taper suffit à mettre l'agent en pause, les entrées de l'utilisateur primant sur les siennes. Avant certaines actions — envoyer un message, supprimer définitivement des fichiers — Skydive demande une validation et s'arrête quelques secondes. Des garde-fous examinent en temps réel ce qu'il s'apprête à dire ou à faire et peuvent bloquer la réponse ou l'action.\n\nSur les données, OpenAI écrit que les images, vidéos et sons captés par Skydive ne sont pas conservés. En revanche, un relevé de ce qui lui a été demandé, un résumé textuel de ce qui était à l'écran et la liste de ses actions peuvent être conservés si un contrôle de sécurité signale un problème.\n\nDeux silences méritent d'être relevés. La page d'annonce n'aborde pas l'injection de prompt, c'est-à-dire le cas où une instruction hostile affichée dans une fenêtre ou une page web détourne l'agent ; elle renvoie pour ces questions à une annexe Skydive de la fiche système de GPT-6.1 Terra. Et ni l'annonce ni l'article d'aide ne mentionnent d'accès par API : à ce stade, Skydive se présente comme une fonctionnalité de l'application de bureau, utilisable sur la machine de la personne connectée, et non comme une brique appelable depuis du code.",
+  "tags": [
+    "agents",
+    "ordinateur",
+    "quotas",
+    "chatgpt"
+  ],
+  "sources": [
+    {
+      "titre": "OpenAI — Meet Skydive",
+      "url": "https://openai.com/index/meet-skydive/",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "OpenAI — Skydive dans ChatGPT pour Mac (centre d'aide)",
+      "url": "https://help.openai.com/en/articles/20001745",
+      "consultee": "2026-12-16"
+    },
+    {
+      "titre": "OpenAI — Notes de version de ChatGPT",
+      "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes",
+      "consultee": "2026-12-16"
+    }
+  ],
+  "statut": "publie"
+}
