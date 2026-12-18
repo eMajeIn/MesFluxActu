@@ -1,0 +1,48 @@
+{
+  "slug": "mistral-5-nano-flash-poids-ouverts",
+  "titre": "Mistral 5 Nano et Flash : deux modèles à poids ouverts sous le tarif de Large 4",
+  "date": "2026-12-18T08:00:00+01:00",
+  "type": "actu",
+  "labo": "mistral",
+  "chapeau": "Mistral a publié le 17 décembre 2026 deux modèles MoE à poids ouverts, en préversion publique. Facturés 0,21 et 0,105 dollar en entrée, ils passent sous Mistral Large 4, sorti dix semaines plus tôt à 0,70.",
+  "corps": "Mistral a publié le 17 décembre 2026 deux modèles à poids ouverts, **Mistral 5 Nano** et **Mistral 5 Flash**, qui inaugurent une famille « Mistral 5 ». Les deux sont des architectures à mélange d'experts (*mixture-of-experts*, ou MoE : seule une fraction des paramètres est activée à chaque jeton). Nano totalise 95,2 milliards de paramètres dont 6,7 activés, Flash 422,1 milliards dont 24,1. Les deux annoncent une fenêtre de contexte d'un million de jetons, avec 256 000 jetons en sortie au maximum.\n\nLes deux modèles sont en *public preview* sur la plateforme Mistral, aux identifiants `mistral-5-nano` et `mistral-5-flash`. La page d'annonce est explicite sur ce statut : il s'agit de préversions, et Mistral annonce des améliorations à venir. Les poids sont téléchargeables sur Hugging Face, sous les noms `mistralai/NemoChonk-Nano-95B-A7B-Preview` et `mistralai/NemoChonk-Flash-422B-A24B-Preview` — la famille porte le surnom « NemoChonk », qui n'apparaît ni dans les identifiants d'API ni dans le nom commercial.\n\nLe point notable n'est pas l'arrivée de deux modèles de plus. C'est leur place dans le catalogue : la grille tarifaire les situe très en dessous du modèle phare publié il y a dix semaines.\n\n## Un positionnement tarifaire qui déclasse Mistral Large 4\n\nLa page de tarification de la documentation donne, par million de jetons : 0,105 dollar en entrée, 0,0125 en entrée mise en cache et 0,30 en sortie pour Nano ; 0,21, 0,025 et 0,60 pour Flash. Mistral Large 4, publié le 6 octobre 2026, y figure à 0,70 dollar en entrée, 0,07 en cache et 2,10 en sortie. Flash coûte donc, aux tarifs affichés, trois fois et demie moins cher en sortie que le modèle que Mistral présentait jusqu'ici comme son généraliste haut de gamme.\n\nLes mesures que Mistral publie vont dans le même sens, avec la réserve d'usage : ce sont des évaluations internes, non reproduites par un tiers. Sur un jeu de 301 tâches agentiques multi-tours, la page annonce que « Mistral 5 Flash obtient 45 points de pourcentage de plus que Mistral Large 4 ». Pour le petit modèle, la formulation est plus frappante encore : Nano « surpasse Mistral Large 4 tout en tournant plus de 15 fois plus vite ». Face à la concurrence à poids ouverts, Mistral affirme que Flash égale désormais DeepSeek V4.1 Flash et qu'il dépasse Kimi K3.1 Pro ainsi que Claude Haiku 5.5. Aucun de ces résultats n'est accompagné d'un protocole publié ni de jeux de test accessibles.\n\nÀ noter aussi : Mistral n'a pas pré-entraîné ces modèles seul. Les fiches Hugging Face indiquent un pré-entraînement conjoint avec NVIDIA via la Nemotron Coalition, sur la plateforme NVIDIA DSX AI Factory, le post-entraînement restant à Mistral. Elles détaillent 512 experts routés avec sélection des dix premiers plus un expert partagé, 72 sous-couches pour Nano et 92 pour Flash.\n\n## Une licence nouvelle, à lire avant de déployer\n\nC'est sans doute le changement le plus concret pour qui héberge ses modèles. Les deux arrivent sous une licence inédite, que l'annonce nomme « Mistral Ecosystem Open-Weight 5 license » et que les fiches Hugging Face appellent « Mistral 5 Ecosystem Open-Weight License » — l'écart de dénomination entre les deux pages n'est pas expliqué. Les deux la décrivent comme une variante de la licence MIT.\n\nDeux cas y nécessitent un accord séparé avec Mistral : exploiter une activité de *Model-as-a-Service*, et l'usage par une organisation dont le chiffre d'affaires annuel dépasse un milliard de dollars. Les fiches précisent que les tests et les évaluations comparatives restent permis, et que les modèles ne sont pas conçus pour le diagnostic médical, le conseil juridique ou d'autres décisions à fort enjeu sans relecture humaine. Pour un déploiement interne en entreprise sous le seuil du milliard, la licence se comporte donc comme une MIT ; au-dessus, ou pour revendre de l'inférence, il faut négocier.\n\nLe volet cyber suit une logique voisine : l'accès aux usages de sécurité offensive passe par un Cyber Program réservé à des partenaires vérifiés, avec procédure de connaissance client.\n\n## Ce que ça change en pratique\n\nPour qui appelle l'API, l'arbitrage se déplace. Jusqu'au 16 décembre, viser la qualité maximale chez Mistral signifiait `mistral-large-4` et 2,10 dollars par million de jetons en sortie. Le catalogue propose désormais, au tiers de ce prix, un modèle que l'éditeur dit meilleur sur ses propres tâches agentiques — en préversion, donc susceptible de bouger sans préavis. Mistral Large 4 ne figure pas dans le tableau des modèles dépréciés, et rien n'annonce son retrait.\n\nPour qui héberge, le matériel recommandé est documenté : un seul H100 ou H200 en FP8 pour Nano, et 8×H100, 4×H200, 2×B200 ou 2×B300 pour Flash. La pile d'inférence conseillée est le fork vLLM maintenu par Mistral, avec le tokeniseur maison et les analyseurs de raisonnement et d'appels d'outils. Les fiches recommandent une température de 1.0, un `top_p` de 1.0 et un `min_p` de 0.005, et exposent un effort de raisonnement à trois valeurs — faible, élevé, maximal — avec « élevé » par défaut.\n\nReste ce que la documentation ne dit pas. Aucune des deux fiches de modèle sur le site de documentation ne donne d'estimation de mémoire GPU : le champ est renseigné « N/A ». L'entrée image est listée côté modalités, mais le champ relatif à l'encodeur visuel porte la même mention. Et le statut de préversion n'est assorti d'aucun engagement de date pour un passage en disponibilité générale.",
+  "tags": [
+    "modèles",
+    "poids ouverts",
+    "licences",
+    "tarifs"
+  ],
+  "sources": [
+    {
+      "titre": "Mistral — Mistral 5. Nano and Flash",
+      "url": "https://mistral.ai/news/mistral-5/",
+      "consultee": "2026-12-18"
+    },
+    {
+      "titre": "Documentation Mistral — Mistral 5 Flash",
+      "url": "https://docs.mistral.ai/models/mistral-5-flash",
+      "consultee": "2026-12-18"
+    },
+    {
+      "titre": "Documentation Mistral — Mistral 5 Nano",
+      "url": "https://docs.mistral.ai/models/mistral-5-nano",
+      "consultee": "2026-12-18"
+    },
+    {
+      "titre": "Documentation Mistral — Pricing",
+      "url": "https://docs.mistral.ai/inference/pricing",
+      "consultee": "2026-12-18"
+    },
+    {
+      "titre": "Hugging Face — mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "url": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "consultee": "2026-12-18"
+    },
+    {
+      "titre": "Hugging Face — mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "url": "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "consultee": "2026-12-18"
+    }
+  ],
+  "statut": "publie"
+}
