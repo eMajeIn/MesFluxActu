@@ -1,0 +1,37 @@
+{
+  "slug": "gemini-helium-lancement",
+  "titre": "Gemini Helium : même tarif qu'Hydrogen, plus de 40 % de jetons de sortie en moins",
+  "date": "2026-12-19T08:00:00+01:00",
+  "type": "actu",
+  "labo": "gemini",
+  "chapeau": "Google publie le 18 décembre 2026 Gemini Helium, adapté de Gemini Hydrogen. La grille tarifaire est identique à celle de son prédécesseur : l'économie annoncée porte sur le nombre de jetons produits.",
+  "corps": "Google a publié le 18 décembre 2026 Gemini Helium, annoncé par Koray Kavukcuoglu, vice-président senior de Google DeepMind, comme un modèle taillé pour les charges de travail à fort volume. La fiche publiée le même jour précise sa filiation : Helium est *adapté de* Gemini Hydrogen, le modèle sorti cinq semaines plus tôt, et renvoie à la fiche de ce dernier pour l'architecture et les données d'entraînement.\n\nLe tarif annoncé est de 1,50 dollar par million de jetons en entrée et de 7,50 dollars par million en sortie. Ce sont exactement les montants publiés pour Hydrogen le 12 novembre. La grille ne bouge donc pas, et l'économie mise en avant par Google ne vient pas du prix unitaire mais de la quantité de jetons produits : à son réglage de réflexion par défaut, Helium atteindrait le meilleur score d'intelligence d'Hydrogen en consommant plus de 40 % de jetons de sortie en moins.\n\nLe déploiement est présenté comme mondial dès le jour de l'annonce : l'API Gemini, Google AI Studio et Google Antigravity pour les développeurs ; Gemini pour les entreprises et une partie des fonctions Google Workspace éligibles ; l'application Gemini, par sélection automatique de modèle pour les comptes gratuits, et le mode IA de Search pour les abonnés Google AI Pro et Ultra. Helium devient aussi le modèle par défaut du nouvel agent Gemini, lancé quelques jours auparavant.\n\n## Des gains annoncés en jetons et en temps, pas en tarif\n\nLe billet aligne une longue série de comparaisons avec Hydrogen. Sur l'Artificial Analysis Intelligence Index v5.1, Helium passe de 50 à 55 au niveau de réflexion `xhigh`. Sur HLE-Diamond, de 58,8 % à 64,7 % au même réglage. Sur Agents' Last Exam, de 67,3 % à 74,3 %. Sur GraphWalks, restreint aux problèmes dont le contexte tient entre 256 000 et 1 million de jetons, l'écart est le plus large : 86,8 % contre 58,5 %.\n\nLes chiffres les plus parlants pour une facture sont ailleurs. Sur l'Arena Agent Arena Index en `xhigh`, Google rapporte un score de 1 284 contre 1 265, mais surtout un temps médian inférieur de 43 % et un coût médian par tâche inférieur de 17 %. Face à un modèle concurrent plus volumineux, le billet donne 1,25 dollar par tâche contre 2,42. Sur du code, deux mesures de SWE-sweep en `xhigh` : 9,1 % contre 5,3 % avec le harnais mini-SWE, 18,9 % contre 13,5 % avec le harnais Antigravity CLI et des sous-agents parallèles. Sur l'Indirect Prompt Injection Benchmark 2.0, 1,3 % des attaques aboutissent, contre 3,7 % pour Hydrogen.\n\nLe document de méthodologie publié avec l'annonce encadre la lecture de ces chiffres. Les scores Gemini sont des `pass@1`, obtenus via l'API filtres de sécurité activés, en retenant pour chaque modèle le niveau de réflexion le plus performant sauf mention contraire — une convention qui peut donc comparer deux réglages différents. Plusieurs séries sont calculées par Google elle-même, dont GraphWalks et SWE-sweep sur le harnais Antigravity ; d'autres sont reprises de classements tiers, comme HLE-Diamond chez Artificial Analysis. Sur Video-MME-v2, le document signale que les modèles Gemini sont évalués avec entrées vidéo et audio alors que les concurrents le sont sur les seules images extraites, faute d'API équivalente.\n\n## Un niveau de réflexion qui revient, un identifiant qui manque\n\nLa nouveauté la plus concrète pour un développeur tient en une ligne du billet : Google réintroduit un niveau de réflexion `minimal` accessible par l'API, présenté comme l'option la moins coûteuse et la moins latente pour les gros volumes. Hydrogen, en novembre, exposait quatre paliers : `low`, `medium`, `high` par défaut et `xhigh`. Ni le billet ni la fiche ne donnent la liste complète des niveaux disponibles pour Helium, ni ne définissent ce que `minimal` autorise ou interdit.\n\nLa fiche apporte le reste. Les entrées acceptées sont le texte, les images, l'audio et les fichiers vidéo, dans une fenêtre unifiée d'au plus un million de jetons, entrée et sortie comprises. La sortie synchrone plafonne par défaut à 128 000 jetons, le million n'étant atteignable qu'en *background long decode*, un décodage long exécuté en arrière-plan. La coupure des connaissances est fixée à mars 2026. Les limites listées restent celles d'Hydrogen : hallucinations, résistance aux contournements encore en chantier, lenteurs ou dépassements de délai occasionnels, consommation de jetons plus forte aux niveaux élevés.\n\nUn élément n'apparaît sur aucune des deux pages : l'identifiant exact du modèle à passer à l'API.\n\n## Ce que ça change en pratique\n\nPour qui facture à l'usage, comparer deux prix au million de jetons ne suffit plus à départager Helium et Hydrogen, puisque les deux affichent la même grille. La variable devient le nombre de jetons produits pour une même tâche, et ce nombre dépend du niveau de réflexion. Les 40 % annoncés valent pour le réglage par défaut ; la fiche signale de son côté que la consommation grimpe aux paliers élevés, et les gains de score les plus nets sont justement mesurés en `xhigh`. Le réglage qui améliore le score et celui qui allège la facture ne sont pas le même.\n\nLe retour du palier `minimal` ouvre l'autre bout de l'échelle, mais sans documentation publiée sur son comportement, son effet sur une charge réelle reste à mesurer. Pour un traitement de masse déjà calibré sur Hydrogen en `low`, l'arbitrage passe par des tests maison : aucune mesure publiée ne compare les deux modèles à niveau de réflexion égal.",
+  "tags": [
+    "modèles",
+    "tarifs",
+    "raisonnement"
+  ],
+  "sources": [
+    {
+      "titre": "Google — Introducing Gemini Helium",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "Google DeepMind — Fiche du modèle Gemini Helium",
+      "url": "https://deepmind.google/models/model-cards/gemini-helium/",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "Google DeepMind — Gemini Helium, approche et méthodologie d'évaluation",
+      "url": "https://deepmind.google/models/evals-methodology/gemini-helium/",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "Google — Introducing Gemini 4 Hydrogen (tarif de référence)",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/",
+      "consultee": "2026-12-19"
+    }
+  ],
+  "statut": "publie"
+}
