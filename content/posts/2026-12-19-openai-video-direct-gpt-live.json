@@ -1,0 +1,44 @@
+{
+  "slug": "openai-video-direct-gpt-live",
+  "titre": "OpenAI : partager sa caméra pendant une conversation GPT-Live",
+  "date": "2026-12-19T09:00:00+01:00",
+  "type": "explication",
+  "labo": "openai",
+  "fonctionnalite": "vidéo en direct de gpt-live",
+  "chapeau": "Le modèle gpt-live-1.2 accepte un flux vidéo sur la même connexion WebRTC que le micro, allumé et éteint en pleine conversation. Négociation, champs exacts, plafond d'images et tarif à la minute.",
+  "corps": "Depuis le 18 décembre 2026, le modèle vocal `gpt-live-1.2` accepte un flux vidéo pendant la conversation. La fiche du modèle le décrit comme un modèle vocal full-duplex — il écoute pendant qu'il parle — dont les entrées sont l'audio, le texte et la vidéo, et les sorties l'audio et le texte. L'interlocuteur peut donc montrer quelque chose à la caméra et poser sa question à voix haute, sans rien téléverser.\n\nLa vidéo passe par la même connexion WebRTC que le micro. La caméra s'allume et s'éteint en cours d'appel sans relancer la session, ce qui change la manière dont on construit la page côté navigateur.\n\n## Ce que c'est\n\nUne session GPT-Live est créée côté serveur par un `POST /v1/live/sessions`, qui reçoit l'offre SDP du navigateur et renvoie une réponse SDP. Le corps de la requête porte notamment `session.model`, à qui l'on donne la valeur `gpt-live-1.2`, `session.instructions`, et un objet `transport` dont le `type` vaut `webrtc` et le champ `sdp` contient l'offre du navigateur. La réponse, en HTTP 201, renvoie `session.id` et `transport.sdp`. La clé d'API du projet reste sur le serveur.\n\nLa vidéo n'est pas une entrée comme une autre. Le navigateur négocie la piste vidéo dès l'offre initiale, mais sans ouvrir la caméra. C'est seulement quand l'utilisateur clique que la piste réelle vient remplacer une piste vide. Cette séparation entre la négociation et l'activation est ce qui permet de partager la caméra en pleine conversation sans renégocier le SDP.\n\nLe modèle reçoit la vidéo ; l'application, elle, ne la récupère pas du côté d'OpenAI. La documentation de la délégation est explicite : GPT-Live-1.2 n'envoie pas les images de la caméra à l'application, et aucun des deux modes de délégation ne reçoit la piste vidéo en direct. Si le backend a besoin d'images, il doit se les procurer lui-même.\n\n## Comment ça marche\n\nTrois appels de l'API WebRTC du navigateur suffisent, dans un ordre qui compte.\n\nAvant `createOffer()`, on ajoute un émetteur vidéo en sens unique. La piste est alors négociée mais muette :\n\n```javascript\n// Négocier la vidéo sans ouvrir la caméra, avant de créer l'offre\nconst connection = new RTCPeerConnection();\nconst video = connection.addTransceiver(\"video\", { direction: \"sendonly\" });\nconnection.createDataChannel(\"oai-events\");\n\n// Plus tard, après réception de l'événement session.started, sur un clic\nconst stream = await navigator.mediaDevices.getUserMedia({ video: true });\nconst [track] = stream.getVideoTracks();\nawait video.sender.replaceTrack(track);\n\n// Pour arrêter le partage sans couper le micro\nawait video.sender.replaceTrack(null);\ntrack.stop();\n```\n\nLe canal de données `oai-events` sert aux événements de session. L'événement `session.started` marque le moment où la session est prête ; la documentation précise qu'il ne faut pas envoyer `session.start`, la requête HTTP ayant déjà démarré la session. Pour terminer, on envoie `{ \"type\": \"session.close\" }` sur le canal de données et on attend `session.closed`.\n\nDeux points de configuration méritent d'être notés. L'offre SDP doit comporter la vidéo en H.264. Et la caméra n'est pas la seule source possible : `getDisplayMedia({ video: true, audio: false })` partage un écran ou une fenêtre, `canvas.captureStream()` partage un canevas — utile pour montrer un schéma ou une courbe plutôt qu'une scène filmée.\n\nReste à prévenir le modèle. La documentation recommande d'envoyer sur le canal de données un `session.thinking.append` ou un `session.instructions.append`, avec `delegation_id` à `null`, un `event_id` unique, et un `content` qui décrit l'état de la caméra. Sans cela, le modèle ignore que l'interlocuteur vient d'allumer ou d'éteindre son partage.\n\n## En pratique\n\nLe chemin que prennent les images une fois dans la session est la partie la moins intuitive. En délégation vers l'API Responses, GPT-Live-1.2 transmet au modèle backend jusqu'à huit images échantillonnées de la caméra par délégation. Ce modèle, désigné par `delegation.responses.model`, doit accepter l'image en entrée. Les images restent disponibles pendant toute la délégation, appels d'outils et continuations compris, mais ne sont pas rejouées lors des délégations suivantes. La documentation signale que GPT-Live peut ré-échantillonner une image récente encore en mémoire tampon, y compris peu après l'arrêt du partage.\n\nUn champ voisin prête à confusion : `session.delegation.responses.include_input_audio`, ajouté le même jour, concerne l'audio et ne commande pas la vidéo. La documentation ne décrit aucun champ qui activerait, désactiverait ou plafonnerait l'envoi des images. Pour envoyer une image précise plutôt que de s'en remettre à l'échantillonnage, le chemin documenté passe par un `response.item.create` avec un élément image, suivi d'un `response.create`, après avoir répondu aux résultats d'outils en attente.\n\nUn cas concret : un fabricant d'équipements de chauffage fait remplacer ses cartes électroniques par des installateurs indépendants. Au téléphone, l'installateur décrivait la carte, le conseiller demandait une photo par courriel, et l'échange durait. Avec une session GPT-Live-1.2, l'installateur garde l'application ouverte, pointe la caméra vers la carte, et demande « c'est quelle référence, celle-là ». Les images échantillonnées partent avec la délégation vers un modèle Responses qui accepte l'image ; la réponse arrive dans la même conversation, sans rupture.\n\nLa même journée a apporté deux réglages qui touchent le confort de ces appels : dix nouvelles voix intégrées, choisies par `session.audio.output.voice`, et un contrôle de la prise de parole, `session.speech_eagerness`.\n\n## Ce que ça change, et où ça s'arrête\n\nLe coût se lit à la minute de session, et non au jeton. La fiche du modèle donne 0,05 dollar la minute en session active audio, 0,07 dollar la minute en session active avec vidéo, et 0,02 dollar la minute en veille. Le modèle backend et les outils sont facturés séparément : les huit images comptent dans les jetons d'entrée de la délégation, et la documentation indique qu'elles peuvent ajouter de la latence.\n\nL'écart entre l'audio seul et la vidéo, deux centimes la minute, reste modeste par rapport à ce que facture le modèle de raisonnement derrière. C'est ce dernier qu'il faut surveiller : chaque délégation pendant un partage de caméra traîne jusqu'à huit images dans son entrée.\n\nLes limites documentées sont surtout des absences. La fiche du modèle ne donne ni fenêtre de contexte, ni cadence d'échantillonnage, ni résolution maximale pour la vidéo. Le plafond de huit images par délégation est la seule borne chiffrée. Côté sortie, la vidéo n'existe pas : le modèle entend et voit, il répond en audio et en texte.\n\nL'architecture impose aussi ses contraintes. Comme l'application ne reçoit pas la piste vidéo du côté d'OpenAI, tout traitement maison sur les images — journalisation, floutage, archivage, reconnaissance métier — doit se brancher sur le flux local du navigateur, avant qu'il parte. Enfin, la documentation d'OpenAI n'est pas homogène sur ce point : plusieurs pages d'exemple utilisent encore `gpt-live-1`, `gpt-live-1.1` ou un point d'entrée `/v1/realtime/calls`. Les pages consacrées à `gpt-live-1.2` et à `/v1/live/sessions` font foi pour la vidéo.",
+  "tags": [
+    "vocal",
+    "vidéo",
+    "webrtc",
+    "api"
+  ],
+  "sources": [
+    {
+      "titre": "Documentation OpenAI — Getting started with GPT-Live",
+      "url": "https://developers.openai.com/api/docs/guides/live",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "Documentation OpenAI — WebRTC quickstart",
+      "url": "https://developers.openai.com/api/docs/guides/voice-webrtc.md",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "Documentation OpenAI — Delegation and tools in GPT-Live",
+      "url": "https://developers.openai.com/api/docs/guides/live-delegation",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "Documentation OpenAI — Modèle gpt-live-1.2",
+      "url": "https://developers.openai.com/api/docs/models/gpt-live-1.2",
+      "consultee": "2026-12-19"
+    },
+    {
+      "titre": "OpenAI API changelog",
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "consultee": "2026-12-19"
+    }
+  ],
+  "statut": "publie"
+}
