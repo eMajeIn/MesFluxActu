@@ -1,0 +1,43 @@
+{
+  "slug": "anthropic-opus-5-6-sonnet-5-6",
+  "titre": "Claude Opus 5.6 et Sonnet 5.6 : tarifs inchangés, raisonnement non désactivable",
+  "date": "2026-12-22T08:00:00+01:00",
+  "type": "actu",
+  "labo": "anthropic",
+  "chapeau": "Anthropic a publié le 21 décembre 2026 Claude Opus 5.6 et Claude Sonnet 5.6, aux tarifs de leurs prédécesseurs. Les deux modèles rejettent désormais toute requête qui désactive le raisonnement.",
+  "corps": "Anthropic a mis en ligne le 21 décembre 2026 deux modèles, Claude Opus 5.6 et Claude Sonnet 5.6, identifiés `claude-opus-5-6` et `claude-sonnet-5-6` sur l'API. Ils prennent la tête du catalogue devant Opus 5.5 et Sonnet 5.5 sans changement de tarif : 4 dollars le million de jetons en entrée et 20 en sortie pour Opus 5.6, 2 et 10 pour Sonnet 5.6. La fenêtre de contexte reste à 1 million de jetons, la sortie maximale à 128 000.\n\nLa date de fin de connaissances fiables passe en revanche à octobre 2026, quand Claude Fable 5.2, le modèle le plus cher du catalogue à 8 et 40 dollars, reste à juin 2026. Et la documentation place maintenant Opus 5.6 en point de départ par défaut, Fable 5.2 étant réservé au raisonnement exigeant et aux tâches agentiques de longue haleine. Le retrait des deux nouveaux modèles n'est pas prévu avant le 21 décembre 2027.\n\nUn tarif identique peut laisser croire à une substitution sans effort. La page des nouveautés d'Opus 5.6 recense huit changements susceptibles de casser du code écrit pour Opus 5.5, ce qui est long pour un saut de version mineure.\n\n## Le raisonnement ne se coupe plus\n\nLe changement le plus visible touche Sonnet. Sonnet 5.5 accepte `thinking: {\"type\": \"between_tools\"}`, un réglage qui supprime la réflexion initiale tout en laissant remonter les points d'étape entre deux appels d'outils. Sonnet 5.6 refuse ce réglage par une erreur 400 `invalid_request_error`, dont le message indique que `thinking.type.between_tools` n'est pas pris en charge et oriente vers l'effort `low`. La page consacrée à la désactivation du raisonnement ne liste plus aucun modèle de la génération 5.6 : le raisonnement adaptatif y est permanent.\n\nL'effort par défaut de Sonnet descend au passage de `high` à `medium`. Opus 5.6 conserve `medium`, comme Opus 5.5.\n\nLe guide de migration donne un ordre de repli pour qui tenait à la latence : passer à l'effort `low` ; si ce n'est pas assez rapide, demander au modèle de réfléchir moins par le prompt, au prix d'une qualité moindre sur les tâches qui demandent du raisonnement ; et seulement en dernier recours rester sur Sonnet 5.5. Pour du code écrit sur un modèle plus ancien qui tournait sans réflexion, à partir de Sonnet 4.6 et en deçà, la documentation chiffre la marge à prévoir sur `max_tokens` : environ 16 000 jetons pour du code, des agents et des documents, environ 1 024 pour un classifieur.\n\n## Sept autres ruptures, côté Opus\n\nOpus 5.6 exige une rétention des données de 30 jours, sauf pour les organisations éligibles au zéro-rétention. Une requête qui ne remplit pas cette condition reçoit une erreur 400 sur l'API Claude, et une 403 sur Claude Models on Google Cloud en formule gérée par Google tant que le partage de données n'est pas activé. Opus 5.5 n'impose rien de tel.\n\nRenvoyer un bloc de pensée après avoir modifié le prompt système, les outils ou les messages antérieurs déclenche par défaut une erreur 400, là où la même requête pouvait passer sur Opus 5.5. En sorties structurées, le modèle peut s'arrêter sans respecter le schéma, avec le motif d'arrêt `schema_enforcement_failed` — sur Amazon Bedrock, c'est une erreur qui est renvoyée. Les mots-clés de schéma étrangers à JSON Schema, `nullable` par exemple, sont désormais rejetés. L'outil `computer_20251124` n'est plus accepté sur Bedrock : il faut la boîte `computer_toolset_20260801`. Certains noms de serveurs MCP qui passaient échouent, ainsi `localhost:8080` à cause des deux-points. Enfin l'en-tête bêta `output-300k-2026-03-24`, qui relevait la limite de sortie en traitement par lot, n'a plus d'effet.\n\nDans l'autre sens, une limite se desserre : 256 outils stricts par requête, contre 20 sur Opus 5.5.\n\n## Ce que ça change en pratique\n\nLes gains annoncés sont inégaux selon les épreuves. Sur FrontierCode 2.0 Main, Anthropic donne 57,6 % à Opus 5.6 contre 47,3 % à Opus 5.5 ; sur AutomationBench 1.5, 63,0 % contre 27,0 %. Sonnet 5.6 passe de 42,2 à 52,1 % sur la première, mais recule sur Terminal-Bench 4.1, à 67,9 % contre 68,8 % pour Sonnet 5.5. Ces mesures sont celles de l'éditeur, relevées au réglage d'effort le plus élevé ; la documentation rappelle qu'un même niveau d'effort ne couvre pas la même quantité de réflexion d'un modèle à l'autre.\n\nCôté refus, Opus 5.6 embarque le classifieur sur la recherche en pré-entraînement annoncé trois jours plus tôt : la catégorie `frontier_llm` y déclenche plus de refus que sur Opus 5.5. Le repli côté serveur peut rejouer une requête refusée sur Opus 5.5, qui rejoint Opus 5 et Opus 4.8 dans la liste des modèles de secours.\n\nUne équipe qui facture au jeton n'a donc aucun arbitrage tarifaire à refaire, mais une bascule à tester. Celle qui avait réglé Sonnet 5.5 sur `between_tools` pour tenir une latence doit choisir entre accepter la réflexion adaptative et prévoir les jetons de sortie correspondants, ou rester sur Sonnet 5.5. Le mode rapide d'Opus 5.6, annoncé jusqu'à 2,5 fois plus rapide et facturé 8 et 40 dollars, n'est pour l'instant proposé que sur Google Cloud et pas sur la plateforme Claude. Et toute application qui réécrit l'historique d'une conversation entre deux tours a une vérification à faire avant de changer d'identifiant de modèle.",
+  "tags": [
+    "modèles",
+    "api",
+    "migration",
+    "raisonnement"
+  ],
+  "sources": [
+    {
+      "titre": "Anthropic — Introducing Claude Opus 5.6 and Claude Sonnet 5.6",
+      "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+      "consultee": "2026-12-22"
+    },
+    {
+      "titre": "Documentation Claude — Claude Opus 5.6",
+      "url": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+      "consultee": "2026-12-22"
+    },
+    {
+      "titre": "Documentation Claude — What's new in Claude Opus 5.6",
+      "url": "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6",
+      "consultee": "2026-12-22"
+    },
+    {
+      "titre": "Documentation Claude — Claude Sonnet 5.6 migration guide",
+      "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide",
+      "consultee": "2026-12-22"
+    },
+    {
+      "titre": "Documentation Claude — Turn off thinking",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off",
+      "consultee": "2026-12-22"
+    }
+  ],
+  "statut": "publie"
+}
