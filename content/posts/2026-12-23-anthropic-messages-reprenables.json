@@ -1,0 +1,48 @@
+{
+  "slug": "anthropic-messages-reprenables",
+  "titre": "Anthropic : une réponse coupée à max_tokens peut reprendre là où elle s'arrête",
+  "date": "2026-12-23T08:00:00+01:00",
+  "type": "actu",
+  "labo": "anthropic",
+  "chapeau": "Anthropic a ouvert le 22 décembre 2026 la bêta Resumable Messages : un jeton rendu avec la réponse permet de prolonger un même tour d'assistant sur plusieurs requêtes, bloc inachevé compris.",
+  "corps": "Les notes de version de la plateforme Claude datées du 22 décembre 2026 ouvrent en bêta une fonctionnalité appelée Resumable Messages. Quand une réponse s'arrête sur `max_tokens`, sur le délai d'expiration serveur ou sur `pause_turn`, l'API peut renvoyer un jeton de reprise ; une requête munie de ce jeton fait continuer Claude là où il s'était interrompu, au milieu d'une phrase le cas échéant. Un même tour d'assistant s'étale alors sur plusieurs requêtes.\n\nJusqu'ici, une sortie tronquée se traitait par l'un des trois gestes que la page de dépannage décrit encore pour les cas sans jeton : rejouer une requête antérieure, repartir de zéro, ou ajouter un message `user` demandant à Claude de continuer. Le dernier oblige à préparer le tour à la main — fournir un `tool_result` pour chaque `tool_use`, retirer les blocs d'outils serveur sans résultat, recopier au besoin le texte inachevé dans un bloc `text` — et le modèle reprend le bloc depuis son début.\n\nL'activation tient à l'en-tête `resumption-2026-10-08` et au champ `resumption` réglé sur `{\"type\": \"enabled\"}`, sans jeton à la première requête.\n\n## Le jeton, et ce qu'il fige\n\nDans une réponse en pause, `content` ne porte que les blocs achevés. Le bloc coupé est rangé à part, dans `incomplete_content`, sous un élément `incomplete_text` pour du texte, et la documentation précise qu'il n'est là que pour information : il ne doit pas être renvoyé dans `messages`. Le jeton se trouve dans `stop_details.resumption`, de type `available`. Pour reprendre, l'appelant ajoute les blocs achevés à un unique message `assistant` en fin de `messages`, place le jeton dans `resumption.token` et renvoie la requête. C'est l'API qui rejoue le bloc inachevé ; les fragments correspondants du flux portent `replayed: true`, à ignorer à l'affichage mais pas dans la reconstruction du bloc.\n\nLa contrepartie est une requête presque figée. Seuls `max_tokens`, `stream`, `server_timeout_minutes`, `service_tier`, `thread`, `cache_control`, le réglage `thinking.block_binding` et les jetons d'autorisation de `mcp_servers` peuvent varier d'une requête à l'autre. Tout le reste doit rester identique : les autres champs, les en-têtes bêta, le profil utilisateur, les blocs achevés, et jusqu'à l'ordre des clés JSON dans `tools` et `output_config` — que certaines bibliothèques et bases de données réordonnent, avertit la documentation. Sinon l'API répond 400 avec le code `resumption_request_changed`.\n\nLe jeton expire 24 heures après la réponse qui l'a produit, et seuls l'organisation et l'espace de travail qui l'ont reçu peuvent s'en servir. Sa taille croît avec le bloc inachevé et compte dans la limite de taille de requête : à ne pas ranger dans une colonne ou un en-tête courts.\n\n## Les cas où aucun jeton n'arrive\n\n`stop_details.resumption` peut aussi valoir `unavailable`. Ce sont alors les garanties de structure qui empêchent la pause : outil strict, format de sortie, certaines requêtes avec `stop_sequences`. Une requête de compaction n'obtient jamais de jeton, une réponse courte peut n'en obtenir aucun, et une réponse trop grosse pour que sa reprise tienne dans la fenêtre de contexte non plus. L'API Messages par lots reste hors du dispositif, et la bêta n'est pas proposée dans AWS GovCloud.\n\nSur l'API Claude, Opus 4.8 et les modèles Claude 5 et suivants savent prolonger un bloc inachevé ; les modèles antérieurs acceptent la requête mais ne peuvent faire pause qu'immédiatement après un appel ou un résultat d'outil serveur. Le délai serveur vaut 60 minutes par défaut et se raccourcit par le champ entier `server_timeout_minutes`, de 15 à 60 ; avec la bêta active, l'atteindre donne une réponse 200 portant `stop_reason: \"server_timeout\"` plutôt qu'une erreur. Sur Claude Models on Google Cloud en formule gérée par Anthropic, la documentation avertit qu'une requête peut se terminer au bout de 30 minutes sans jeton, et conseille un réglage entre 15 et 29.\n\n## Ce que ça change en pratique\n\nLa reprise n'est pas gratuite. L'API facture chaque requête qu'elle sert, les nouvelles tentatives comprises, et sur une requête de reprise la sortie antérieure que le modèle relit est facturée en entrée, bloc inachevé inclus dans `input_tokens`. Aucune sortie n'est comptée deux fois en sortie, mais le prompt grossit à chaque tour : un cache de cinq minutes peut expirer pendant une réponse longue, et la sortie accumulée peut faire basculer la requête dans la tarification long contexte de certains modèles. Ni `max_tokens`, ni `server_timeout_minutes`, ni le `max_uses` d'un outil serveur ne bornent le tour — ils bornent une requête. Le budget d'un tour se tient donc à la main, en additionnant les `usage`. Les SDK proposent un intergiciel de reprise automatique plafonné en nombre de requêtes, `BetaAutoResumeMiddleware(max_resumes=3)` côté Python.\n\nLe dispositif absorbe au passage le jeton de crédit de repli : sur un refus, `stop_details.resumption` peut valoir `available_on_other_model`, avec cinq minutes pour renvoyer la requête sur un modèle de repli autorisé, `fallbacks` omis, et le même crédit qu'avant. Quand le refus frappe une requête qui reprenait un tour mis en pause sur `max_tokens` ou sur le délai serveur, le type vaut toujours `unavailable` : le tour est à recommencer.\n\nPour une application qui n'écrit que des réponses courtes, rien ne bouge. Pour celle qui produit un rapport de dizaines de milliers de mots, ou qui laisse un agent travailler une heure, le changement porte sur ce qu'il faut conserver entre deux requêtes : la requête, les blocs achevés, l'identifiant de `container` s'il y en a un, le dernier jeton, et le texte inachevé au cas où aucun jeton n'arriverait. La bêta reste éligible à la rétention zéro de données, précisément parce que c'est le client qui détient le jeton, opaque, et non le serveur qui garde la réponse en pause.",
+  "tags": [
+    "api",
+    "jetons",
+    "streaming",
+    "tarification"
+  ],
+  "sources": [
+    {
+      "titre": "Notes de version de la plateforme Claude — API",
+      "url": "https://platform.claude.com/docs/en/release-notes/api",
+      "consultee": "2026-12-23"
+    },
+    {
+      "titre": "Documentation Claude — Resumable Messages",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption",
+      "consultee": "2026-12-23"
+    },
+    {
+      "titre": "Documentation Claude — Resumable Messages requests and limits",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-requests",
+      "consultee": "2026-12-23"
+    },
+    {
+      "titre": "Documentation Claude — Resumable Messages pricing",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-pricing",
+      "consultee": "2026-12-23"
+    },
+    {
+      "titre": "Documentation Claude — Refusals and fallback with Resumable Messages",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-refusals",
+      "consultee": "2026-12-23"
+    },
+    {
+      "titre": "Documentation Claude — Resumable Messages troubleshooting",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/resumption-troubleshooting",
+      "consultee": "2026-12-23"
+    }
+  ],
+  "statut": "publie"
+}
